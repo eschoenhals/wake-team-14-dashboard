@@ -9,7 +9,8 @@ In Make it yours the look is the team's to change: change it here and in
 design.md in the same commit.
 
 Number kinds: "money" ($1,234, or $5.65 under $10), "count" (1,234),
-"percent" (12.3%, from a fraction such as 0.123).
+"percent" (12.3%, from a fraction such as 0.123), "decimal" (12.3) and
+"decimal2" (0.90), for measures in points or fouls.
 """
 
 import pandas as pd
@@ -27,8 +28,23 @@ TEXT = "#1F2933"
 
 # d3 formats for chart labels, Python formats for headline numbers. Money
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
-_D3 = {"money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f"}
-_PY = {"money": "${:,.0f}", "count": "{:,.0f}", "percent": "{:.1%}", "cents": "${:,.2f}"}
+_D3 = {
+    "money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f",
+    "decimal": ",.1f", "decimal2": ",.2f",
+}
+_PY = {
+    "money": "${:,.0f}", "count": "{:,.0f}", "percent": "{:.1%}", "cents": "${:,.2f}",
+    "decimal": "{:,.1f}", "decimal2": "{:,.2f}",
+}
+
+# Seasons a reader should treat with care (design.md, spec.md): marked on every
+# season trend that includes them.
+UNUSUAL_SEASONS = {
+    "1998-99": "Shortened",
+    "2011-12": "Shortened",
+    "2019-20": "COVID",
+    "2020-21": "COVID",
+}
 
 
 def _kind(kind: str, largest: float) -> str:
@@ -118,6 +134,29 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
     fig.update_xaxes(title=None, showgrid=False)
     fig.update_yaxes(title=None, tickformat=d3, gridcolor="#ECEEF1")
     return _house(fig, height=320)
+
+
+def mark_unusual_seasons(fig: go.Figure, df: pd.DataFrame, season: str, value: str) -> go.Figure:
+    """Label the unusual seasons on a season trend, and thin the season labels.
+
+    df holds one row per season (season named like "2022-23"); a season with
+    no games on file (2012-13) keeps its row with an empty value, which the
+    line shows as a gap. Only the unusual seasons inside df are marked.
+    """
+    marked = df[df[season].isin(UNUSUAL_SEASONS) & df[value].notna()]
+    fig.add_trace(go.Scatter(
+        x=marked[season], y=marked[value], mode="markers",
+        marker={"color": "white", "size": 10, "line": {"color": TEXT, "width": 2}},
+        hovertemplate="%{x}: %{customdata}<extra></extra>",
+        customdata=[UNUSUAL_SEASONS[s] for s in marked[season]],
+    ))
+    for _, row in marked.iterrows():
+        fig.add_annotation(
+            x=row[season], y=row[value], text=UNUSUAL_SEASONS[row[season]],
+            showarrow=False, yshift=16, font={"color": TEXT, "size": 11},
+        )
+    fig.update_xaxes(type="category", nticks=10)
+    return fig
 
 
 def show(fig: go.Figure) -> None:
