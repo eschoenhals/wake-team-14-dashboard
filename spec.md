@@ -132,6 +132,22 @@ and shows 2012-13 as a gap.
 
 ## Acceptance criteria
 
+- **AC-1** (question 1): Given the full season range, when the reader opens Three-pointer, then the three-point share trend shows 3.8% for 1985-86 and 38.7% for 2022-23.
+- **AC-2** (questions 1, 4 and 8): Given any screen with a season range slider (Three-pointer, Home court, Rest and schedule), when the reader sets it to 2013-14 to 2022-23, then the trend shows only those 10 seasons and the 2022-23 figures on that screen do not change.
+- **AC-3** (question 2): Given the 2022-23 season, when the reader opens Three-pointer, then it shows that the team attempting more threes won 51.9% of 1,177 games.
+- **AC-4** (question 3): Given the 2022-23 season, when the reader opens Three-pointer, then it shows that the team making a higher percentage of its threes won 70.7% of 1,216 games.
+- **AC-5** (question 4): Given the full season range, when the reader opens Home court, then the home win share trend shows 65.4% for 1985-86 and 58.0% for 2022-23.
+- **AC-6** (questions 1, 4 and 8): Given the full season range, when the reader looks at any season trend, then 1998-99, 2011-12, 2019-20 and 2020-21 are marked as unusual and 2012-13 is a gap.
+- **AC-7** (question 5): Given the 2022-23 season, when the reader opens Home court, then the average home margin shows 2.5 points over 1,230 games.
+- **AC-8** (question 6): Given the 2022-23 season, when the reader opens Rest and schedule, then the cost of a back-to-back shows 3.2 points on the road (238 back-to-back games) and 1.1 points at home (163 back-to-back games).
+- **AC-9** (question 7): Given the 2022-23 season, when the reader opens Rest and schedule, then on the second night of a back-to-back shooting drops 0.9 percentage points on the road and 0.3 at home, and scoring drops 0.7 points on the road and 0.9 at home.
+- **AC-10** (question 8): Given the full season range, when the reader opens Rest and schedule, then the trend of back-to-backs per team per 82 games shows 22.2 for 1985-86 and 13.4 for 2022-23.
+- **AC-11** (question 9): Given the 2018-19 to 2022-23 seasons, when the reader opens Referees, then the typical gap between referees shows 0.90 fouls per game (0.47 from luck alone) and 1.48 total points per game (1.39 from luck alone), across 69 referees.
+- **AC-12** (question 10): Given the 2018-19 to 2022-23 seasons, when the reader opens Referees, then the typical gap between referees in home win share shows 3.8 percentage points (3.5 from luck alone).
+- **AC-13** (question 9): Given any referee in the data, when the reader opens Referees, then no referee's name appears on the screen.
+- **AC-14** (question 11): Given a new visit, when the reader opens the dashboard, then the Overview comes first and shows one headline answer for each of the four areas.
+- **AC-15** (question 11): Given the 1985-86 and 2022-23 seasons, when the reader opens Overview, then the changes show +931% for three-point share, -40% for back-to-backs per team, -21% for fouls per game and -11% for home win share, and only the three-pointer is highlighted.
+
 ## Out of scope
 
 - Naming individual referees. The dashboard shows how widely referees differ,
