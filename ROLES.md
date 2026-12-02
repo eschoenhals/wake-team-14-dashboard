@@ -37,11 +37,11 @@ One row per person. The same role may appear on more than one row.
 
 | Name | GitHub username | Role |
 |---|---|---|
-| Emmett Schoenhals | eschoenhals | Captain |
+| Emmett Schoenhals | eschoenhals | Delivery Lead |
 | Max Makowski | maxmakowski | Pitch Lead |
 | Ben Rothstein | benrothstein30 | Design Lead |
-| Ming Chen | mingchen-analytics | The Engineer |
-| Jackson Boake | jacksonboake561 | The Strategist |
+| Ming Chen | mingchen-analytics | Data Lead |
+| Jackson Boake | jacksonboake561 | Spec Lead |
 
 ## Side quests
 
