@@ -63,6 +63,12 @@ supports the four answers and does not compete with them.
 11. Which of the four areas has changed the most since 1985-86, or since its
     records begin if that is later?
 
+**Playoffs** (added by the team: a separate look at the same topics when the
+games are most competitive)
+
+12. Over the last ten seasons, how do three-point shooting, home court, fouls and
+    scoring differ between the playoffs and the regular season?
+
 ## Metric definitions
 
 **Today's game** means the most recent season on file, 2022-23. The referee
@@ -70,7 +76,9 @@ questions (9 and 10) are the exception: they use the last five seasons, 2018-19
 to 2022-23, because one season gives each referee too few games to judge.
 
 **Every metric** uses regular-season games only (`season_type = 'Regular
-Season'`). A season is named by the year it starts, the last four digits of
+Season'`), except the playoff comparison (question 12), which sets them beside
+playoff games (`season_type = 'Playoffs'`). The two are never added together. A
+season is named by the year it starts, the last four digits of
 `season_id` (2022 is 2022-23).
 
 **Unusual seasons** are marked on every season trend: 1998-99 and 2011-12
@@ -94,6 +102,8 @@ file and shows as a gap.
 | Gap from luck alone (questions 9 and 10) | Square root of the average, across referees, of (variance of the single-game differences from the season average ÷ that referee's games) | One row per referee gap | Same as referee gap, fouls | Same as the referee gap it sits beside |
 | Fouls per game (question 11) | Average of fouls called on both teams | One row per season | 1985-86 to 2022-23 | `game`: `pf_home`, `pf_away` |
 | Change since 1985-86 (question 11) | (2022-23 value − 1985-86 value) ÷ 1985-86 value | One row per area | Three-point share, home win share, back-to-backs per team, fouls per game | The season rows of those four metrics |
+| Total points per game (question 12) | Average of points scored by both teams | One row per season type (regular season, playoffs) | 2013-14 to 2022-23 | `game`: `season_type`, `pts_home`, `pts_away` |
+| Playoff comparison (question 12) | The formulas above for three-point share, more-threes win share, better-shooting win share, home win share, home margin and fouls per game, each calculated over all ten seasons' games together | One row per season type (regular season, playoffs) | 2013-14 to 2022-23; the same tied games are left out as in questions 2 and 3 | `game`: `season_type` and the columns listed for each of those metrics |
 
 Season averages in the referee metrics are taken over the games that list
 exactly three officials. Fouls per game shows how the game is called over time;
@@ -108,11 +118,14 @@ that far back.
 | `officials` | One row per official per game (count distinct officials) | `game_id`, `official_id` |
 
 **Coverage:** 2022-23 has 1,230 regular-season games. From 2018-19 to 2022-23
-there are 5,829, of which 5,292 list exactly three officials.
+there are 5,829, of which 5,292 list exactly three officials. From 2013-14 to
+2022-23 there are 11,979 regular-season games and 838 playoff games; 168 of the
+playoff games are from the two COVID seasons.
 
 ## Screens and interactions
 
-The dashboard opens on the Overview. Each area then has its own screen.
+The dashboard opens on the Overview. Each area then has its own screen, and the
+playoffs have a separate screen at the end.
 
 | Screen | Framed questions | What the reader learns | Filters |
 |---|---|---|---|
@@ -121,6 +134,7 @@ The dashboard opens on the Overview. Each area then has its own screen.
 | Home court | 4, 5 | What playing at home is worth, and whether the edge is fading | Season range |
 | Rest and schedule | 6, 7, 8 | What a back-to-back costs, and whether the league is already reducing them | Season range |
 | Referees | 9, 10 | Whether it matters who officiates | None |
+| Playoffs | 12 | What changes, and what does not, when the games are most competitive | None |
 
 **Season range** is a slider with a first and a last season. It starts on the
 full range, 1985-86 to 2022-23, and changes only the season trend on that screen
@@ -147,6 +161,8 @@ and shows 2012-13 as a gap.
 - **AC-13** (question 9): Given any referee in the data, when the reader opens Referees, then no referee's name appears on the screen.
 - **AC-14** (question 11): Given a new visit, when the reader opens the dashboard, then the Overview comes first and shows one headline answer for each of the four areas.
 - **AC-15** (question 11): Given the 1985-86 and 2022-23 seasons, when the reader opens Overview, then the changes show +931% for three-point share, -40% for back-to-backs per team, -21% for fouls per game and -11% for home win share, and only the three-pointer is highlighted.
+- **AC-16** (question 12): Given the 2013-14 to 2022-23 seasons, when the reader opens Playoffs, then it shows, for the regular season and the playoffs in that order: three-point share 33.9% and 36.1%, more-threes win share 50.8% and 51.9%, better-shooting win share 70.7% and 72.7%, home win share 57.3% and 59.1%, home margin 2.3 and 3.8 points, fouls per game 40.3 and 42.4, and total points per game 215.0 and 210.7.
+- **AC-17** (question 12): Given the 2013-14 to 2022-23 seasons, when the reader opens Playoffs, then it shows the number of games behind each side (11,979 and 838) and says that 168 of the playoff games are from the two COVID seasons.
 
 ## Out of scope
 
@@ -154,3 +170,16 @@ and shows 2012-13 as a gap.
   never who they are: the app is public and much of the difference is luck.
 - Analysis of referee crews. The same three officials rarely work together
   twice, so crews cannot be judged fairly.
+- Money and audience figures: ticket sales, revenue, TV viewers. The database has
+  no columns for them, so the dashboard shows where the game is heading, not what
+  that is worth in dollars.
+- Attendance and crowd size. Attendance is missing for many games, and better
+  teams tend to draw bigger crowds, so a link to home advantage could mislead.
+- Preseason and All-Star games.
+- Back-to-backs and differences between referees in the playoffs. There has been
+  no playoff back-to-back since 2011-12, and each referee has too few playoff
+  games.
+- Individual teams and players. The decision is about the whole league.
+- Predictions of future seasons.
+- Proof of cause. The figures show what goes along with winning, not what causes
+  it.
