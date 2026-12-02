@@ -112,6 +112,24 @@ there are 5,829, of which 5,292 list exactly three officials.
 
 ## Screens and interactions
 
+The dashboard opens on the Overview. Each area then has its own screen.
+
+| Screen | Framed questions | What the reader learns | Filters |
+|---|---|---|---|
+| Overview | 11, plus the headline answer for each of the four areas | The four answers with equal weight, and a light highlight on the area that has changed the most | None |
+| Three-pointer | 1, 2, 3 | How far the three-pointer has gone, and whether leaning on it wins | Season range |
+| Home court | 4, 5 | What playing at home is worth, and whether the edge is fading | Season range |
+| Rest and schedule | 6, 7, 8 | What a back-to-back costs, and whether the league is already reducing them | Season range |
+| Referees | 9, 10 | Whether it matters who officiates | None |
+
+**Season range** is a slider with a first and a last season. It starts on the
+full range, 1985-86 to 2022-23, and changes only the season trend on that screen
+(questions 1, 4 and 8). The "today's game" figures stay on 2022-23 wherever the
+slider is set.
+
+Every season trend marks the unusual seasons that fall inside the chosen range
+and shows 2012-13 as a gap.
+
 ## Acceptance criteria
 
 ## Out of scope
