@@ -41,7 +41,7 @@ One row per person. The same role may appear on more than one row.
 | Max Makowski | maxmakowski | Pitch Lead |
 | Ben Rothstein | benrothstein30 | Design Lead |
 | Ming Chen | mingchen-analytics | The Engineer |
-| Ben Rothstein | jacksonboake561 | The Strategist |
+| Jackson Boake | jacksonboake561 | The Strategist |
 
 ## Side quests
 
