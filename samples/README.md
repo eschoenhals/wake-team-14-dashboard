@@ -138,6 +138,51 @@ Things to know before quoting it:
   the zone where the player is furthest above the league, and the one furthest
   below.
 
-Samples 8 and 9 share one drawing helper, `anim/mountain3d.js`. A sample asks for
+## Sample 10: one team's shot mountain, at both ends (not in the spec)
+
+Choose a team from the list above the picture (the thirty teams, by today's
+name). Two sets of buttons change what the columns show, and the columns move
+from one shape to the other:
+
+- **Offense / Defense**: the shots the team took, or the shots its opponents
+  took against it. A shot's defending team is the other team in the game.
+- **Team / League / Difference**: as in sample 9. In Difference a column stands
+  where the share of shots is above the league's and a pit sinks where it is
+  below.
+
+Play runs the sixteen seasons without stopping, each with 150 real shots flying
+to the hoop. A season the team played under an earlier name (New Jersey Nets,
+Charlotte Bobcats, New Orleans Hornets, Los Angeles Clippers) shows that name.
+
+The data comes from three small tables in `data/` (about 1.8 MB together),
+rebuilt with `python -m samples.build_team_mountain` after `build_shot_mountain`.
+
+Things to know before quoting it:
+
+- Every team's every regular season from 2010-11 to 2025-26: 480 team-seasons,
+  each at both ends. A team-season is about 6,900 shots at each end (5,086 to
+  7,739), so no minimum is needed.
+- The build stops unless every zone total equals the database's own summary
+  (`marts.shot_zones_team`): 3,840 totals, all equal. It also stops unless each
+  season's shots, added over the teams, are the league's, at both ends.
+- Against the box score the shot count is the same in 72% of team-seasons and
+  never more than 33 shots apart (about half a percent of a season).
+- The spots are the small ones of sample 8 (574 of about 2 feet): in a typical
+  team-season 13% of them are empty, against 63% for a player.
+- The columns are smoothed once, as in sample 9, and the hover box gives the
+  real counts for the spot and for the spot with the ones around it. The
+  league's shape is smoothed the same way, so it is a little softer than in
+  sample 8.
+- In Difference, a difference under 0.6 feet of column is left flat. One
+  season's chance alone moves a column by about 0.3 feet, so smaller
+  differences would be speckle, not a team's habits. The 0.3 is an estimate
+  from the shot counts, not a tested figure; this matters most on Defense,
+  where teams differ from the league far less than on Offense.
+- Color is points per shot at the spot, pulled towards the league's figure for
+  that spot with the weight of 25 shots.
+- The headline and the sentence under the zones are written from the numbers:
+  the zone furthest above the league, and the one furthest below.
+
+Samples 8, 9 and 10 share one drawing helper, `anim/mountain3d.js`. A sample asks for
 it with a first line `<!-- needs: mountain3d.js -->`; `page_builder.py` puts the
 page together.

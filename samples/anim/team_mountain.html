@@ -1,0 +1,264 @@
+<!-- needs: mountain3d.js -->
+<div class="wrap" id="wrap">
+  <p class="headline" id="head"></p>
+  <p class="caption" id="cap"></p>
+  <div class="grid">
+    <div>
+      <canvas id="scene" role="img" aria-label="A basketball half court in three dimensions. A column stands on each spot of the floor: its height is the share of shots taken there, by the team or against it, and its color is how many points a shot from there is worth."></canvas>
+      <div class="legend">
+        <div>Points per shot
+          <div class="ramp"></div>
+          <div class="ticks"><span>0.7</span><span>1.0</span><span>1.3</span></div>
+        </div>
+        <div style="max-width: 400px" id="hnote"></div>
+        <div class="key">Arcs: <i></i>made <i class="miss"></i>missed</div>
+      </div>
+      <p class="small" id="arcnote"></p>
+    </div>
+    <div>
+      <div class="season" id="season"></div>
+      <p class="zhead" id="zhead"></p>
+      <div id="zones"></div>
+      <p class="note" id="note"></p>
+    </div>
+  </div>
+  <div class="controls">
+    <button id="play">Play</button>
+    <input type="range" id="slider" aria-label="Season">
+    <span class="seg" role="group" aria-label="Which end of the floor">
+      <button id="s-off" class="ghost on" aria-pressed="true">Offense</button><button id="s-def" class="ghost" aria-pressed="false">Defense</button>
+    </span>
+    <span class="seg" role="group" aria-label="What the columns show">
+      <button id="v-team" class="ghost on" aria-pressed="true">Team</button><button id="v-league" class="ghost" aria-pressed="false">League</button><button id="v-diff" class="ghost" aria-pressed="false">Difference</button>
+    </span>
+    <button id="arcs" class="ghost on" aria-pressed="true">Shot arcs</button>
+    <button id="flat" class="ghost" aria-pressed="false">Top view</button>
+  </div>
+  <details><summary>Show the numbers</summary><table id="table"></table></details>
+  <div id="tip"></div>
+</div>
+<script>
+const S = DATA.shots, TM = DATA.team, HX = S.hexes, NH = HX.length, KEYS = S.zones;
+const NAME = { rim: 'At the rim', paint: 'Rest of the paint', mid: 'Mid-range', three: 'Threes' };
+const COME = { rim: 'at the rim', paint: 'from the rest of the paint', mid: 'from mid-range', three: 'from three' };
+const SIDES = ['off', 'def'];
+const RS = 8.9;         // column height in feet = RS x the square root of the share of shots (in percent);
+                        // with this figure the league's columns stand as tall as in the league sample
+const CAP = 13;         // taller columns are cut off here (and carry a white ring)
+const MINATT = 0.004;   // a spot with fewer league shots a game than this stays flat in the League view
+const DEAD = 0.3;       // a column shorter than this many feet is not drawn
+const DIFFDEAD = 0.6;   // in the Difference view the bar is higher: one season's chance alone moves a column
+                        // by about 0.3 feet, so a smaller difference would only be speckle
+const PRIOR = 25;       // the team's color is pulled towards the league's at that spot, with the weight of 25 shots
+const SHRINK = 40;      // the league's color is pulled towards 1.0 point, as in the league sample
+
+// ---- A team's season is about 6,900 shots at each end, enough for the league sample's small spots. The columns
+// are still smoothed once (each spot keeps half of its shots and shares the rest among the spots around it), so
+// that the Difference view shows where a team differs and not the chance of one season.
+const NB = HX.map(() => []);
+for (let a = 0; a < NH; a++) for (let b = a + 1; b < NH; b++) {
+  if (Math.hypot(HX[a][0] - HX[b][0], HX[a][1] - HX[b][1]) < S.r * 1.8) { NB[a].push(b); NB[b].push(a); }
+}
+function smooth(v) {
+  const out = new Float32Array(NH);
+  for (let h = 0; h < NH; h++) {
+    if (!v[h]) continue;
+    out[h] += v[h] / 2;
+    for (const n of NB[h]) out[n] += v[h] / 2 / NB[h].length;
+  }
+  return out;
+}
+const around = (v, h) => NB[h].reduce((n, b) => n + v[b], v[h]);   // a spot and its neighbours, unsmoothed
+
+// ---- The league's seasons, then one frame a season for the team: its own shots (off) and its opponents' (def).
+const LG = new Map(S.seasons.map(s => [s.season, s]));
+LG.forEach(L => {
+  const sa = smooth(L.a);
+  L.h = new Float32Array(NH); L.v = new Float32Array(NH);
+  for (let h = 0; h < NH; h++) {
+    L.h[h] = sa[h] / L.games >= MINATT ? RS * Math.sqrt(sa[h] / L.fga * 100) : 0;
+    L.v[h] = (L.p[h] + SHRINK) / (L.a[h] + SHRINK);
+  }
+});
+function side(d, L) {
+  const f = { fga: d.fga, arcs: d.arcs, a: new Float32Array(NH), m: new Float32Array(NH), p: new Float32Array(NH),
+              h: new Float32Array(NH), v: new Float32Array(NH) };
+  d.hex.forEach((h, n) => { f.a[h] = d.a[n]; f.m[h] = d.m[n]; f.p[h] = d.p[n]; });
+  const sa = smooth(f.a), sp = smooth(f.p);
+  for (let h = 0; h < NH; h++) {
+    const there = L.a[h] ? L.p[h] / L.a[h] : 1;          // the league's points per shot at this spot
+    f.h[h] = sa[h] > 0 ? RS * Math.sqrt(sa[h] / d.fga * 100) : 0;
+    f.v[h] = (sp[h] + PRIOR * there) / (sa[h] + PRIOR);
+  }
+  KEYS.forEach(k => {
+    const z = d.zones[k], lz = L.zones[k];
+    f[k] = z.a / d.fga * 100; f[k + 'Pps'] = z.a ? z.p / z.a : NaN;
+    f[k + 'L'] = lz.a / L.fga * 100; f[k + 'LPps'] = lz.p / lz.a;
+  });
+  return f;
+}
+const FR = TM.seasons.map(ts => {
+  const L = LG.get(ts.season);
+  return { season: ts.season, label: ts.label, name: ts.name, games: ts.games, L, off: side(ts.off, L), def: side(ts.def, L) };
+});
+const BY = { off: FR.map(f => f.off), def: FR.map(f => f.def) };
+const COUNT = FR.length, first = FR[0], last = FR[COUNT - 1];
+const num = (v, d) => (isFinite(v) ? v.toFixed(d) : '–');
+
+// ---- What is on screen: which end of the floor, and which of the three shapes.
+// A column's height is a x the league's column + b x the team's; c moves the color from league to team;
+// d moves the team's column from its own shots (0) to its opponents' (1).
+const VIEWS = { team: { a: 0, b: 1, c: 1 }, league: { a: 1, b: 0, c: 0 }, diff: { a: -1, b: 1, c: 1 } };
+const view = { a: 0, b: 1, c: 1, d: 0 };
+let now = { side: 'off', view: 'team' }, lastPos = COUNT - 1, viewToken = null, player = null;
+
+// Where the team (or its opponents) differ most from the league in a season: the zone most over, and most under.
+function gaps(f) {
+  const g = KEYS.map(k => ({ k, d: f[k] - f[k + 'L'] })).sort((x, y) => y.d - x.d);
+  return { over: g[0].k, under: g[3].k };
+}
+const whose = (f, s) => (s === 'off' ? 'the shots the ' + f.name + ' take' : 'the shots taken against the ' + f.name);
+function sentence(f, s) {
+  const d = f[s], g = gaps(d);
+  return f.label + ': ' + d[g.over].toFixed(0) + '% of ' + whose(f, s) + ' come ' + COME[g.over] + ', against the league’s '
+    + d[g.over + 'L'].toFixed(0) + '%; ' + d[g.under].toFixed(0) + '% come ' + COME[g.under] + ', against '
+    + d[g.under + 'L'].toFixed(0) + '%.';
+}
+function headline(s) {
+  const d = last[s], g = gaps(d);
+  return (s === 'off' ? last.name : 'Opponents of the ' + last.name) + ': ' + d[g.over].toFixed(0) + '% of shots '
+    + COME[g.over] + ' in ' + last.label + ', against the league’s ' + d[g.over + 'L'].toFixed(0) + '%';
+}
+const total = BY.off.reduce((n, f) => n + f.fga, 0), against = BY.def.reduce((n, f) => n + f.fga, 0);
+$('cap').textContent = 'The ' + TM.name + ' in the regular seasons ' + first.label + ' to ' + last.label + ': '
+  + commas(total) + ' shots taken (Offense) and ' + commas(against) + ' taken against them (Defense) · one column a spot'
+  + ' · drag the court to turn it';
+$('hnote').innerHTML = 'Column height: the share of the season’s shots from that spot (square-root scale), smoothed with '
+  + 'the spots around it. A column cut off at the top carries a white ring.<br><b>Defense</b> shows the shots opponents '
+  + 'took against the team.<br><b>Difference</b> is the team’s column minus the league’s: a column where the share of '
+  + 'shots is above the league’s, a pit in the floor where it is below. Small differences are left flat, because '
+  + 'one season’s chance alone moves a column that much.';
+$('arcnote').textContent = 'Color is points per shot at the spot, pulled towards the league’s figure there when the shots '
+  + 'are few. Each season flies ' + last.off.arcs.length + ' real shots, drawn at random with every zone and result at its '
+  + 'true share. Where each arc starts is real; how high it flies is drawn for illustration.';
+
+// ---- The court.
+function spotTip(h) {
+  const f = FR[Math.round(lastPos)], d = f[now.side], L = f.L, a = d.a[h], zone = KEYS[HX[h][2]];
+  const near = around(d.a, h), nearL = around(L.a, h);
+  let s = '<b>' + NAME[zone] + '</b> · ' + Math.round(Math.hypot(HX[h][0], HX[h][1])) + ' ft from the hoop<br>' + f.label
+    + (now.side === 'off' ? ', ' + f.name + ': ' : ', against the ' + f.name + ': ')
+    + (a ? commas(a) + ' of ' + commas(d.fga) + ' shots from this spot (' + (a / d.fga * 100).toFixed(2) + '%)'
+         : 'no shots from this exact spot')
+    + '<br>With the ' + NB[h].length + ' spots around it: ' + commas(near) + (near === 1 ? ' shot (' : ' shots (')
+    + (near / d.fga * 100).toFixed(2) + '%), which is what the column is smoothed from'
+    + '<br>League: ' + (L.a[h] / L.fga * 100).toFixed(2) + '% from this spot, ' + (nearL / L.fga * 100).toFixed(2)
+    + '% with the spots around it';
+  if (a) s += '<br>' + (d.m[h] / a * 100).toFixed(0) + '% made · ' + (d.p[h] / a).toFixed(2) + ' points a shot'
+    + (L.a[h] ? ' (league ' + (L.p[h] / L.a[h]).toFixed(2) + ')' : '');
+  return s;
+}
+function setFlat(on) { $('flat').classList.toggle('on', on); $('flat').setAttribute('aria-pressed', on); }
+const M = makeMountain({
+  canvas: $('scene'), hexes: HX, radius: S.r, cap: CAP,
+  labels: [['Threes', 0, 27.5, 3], ['Mid-range', 11, 13, 3], ['Rim', 0, -0.4, CAP + 4.8]],
+  onHover: (h, ev) => showTip(ev, spotTip(h)), onLeave: hideTip, onTilt: setFlat,
+});
+function draw(pos) {
+  const i = clamp(Math.floor(pos + 1e-9), 0, COUNT - 1), j = Math.min(i + 1, COUNT - 1), t = pos - i;
+  const A = FR[i], B = FR[j];
+  for (let h = 0; h < NH; h++) {
+    const team = lerp(lerp(A.off.h[h], B.off.h[h], t), lerp(A.def.h[h], B.def.h[h], t), view.d);
+    let full = view.a * lerp(A.L.h[h], B.L.h[h], t) + view.b * team;
+    if (Math.abs(full) < (view.a < 0 ? lerp(DEAD, DIFFDEAD, -view.a) : DEAD)) full = 0;
+    M.hgt[h] = clamp(full, -CAP, CAP); M.cut[h] = Math.abs(full) > CAP ? 1 : 0;
+    M.val[h] = lerp(lerp(A.L.v[h], B.L.v[h], t),
+                    lerp(lerp(A.off.v[h], B.off.v[h], t), lerp(A.def.v[h], B.def.v[h], t), view.d), view.c);
+  }
+  const who = view.c < 0.5 ? 'L' : (view.d < 0.5 ? 'off' : 'def');
+  M.draw({
+    sway: COUNT > 1 ? Math.sin(2 * Math.PI * pos / (COUNT - 1)) : 0,
+    from: A[who].arcs, to: B[who].arcs, t,
+    arcs: Math.abs(2 * view.c - 1) * Math.abs(2 * view.d - 1),   // one set of arcs fades out as the next fades in
+  });
+}
+
+// ---- The side panel: four zones, the team's share of shots (or its opponents') beside the league's.
+const zones = $('zones'), zv = {}, zs = {}, zw = {}, zd = {}, zp = {}, zl = {};
+const SPW = 104, SPH = 30;
+const SPMAX = Math.max(45, Math.ceil(Math.max(...SIDES.map(s => Math.max(...BY[s].map(f => Math.max(...KEYS.map(k => f[k])))))) / 10) * 10);
+const spx = p => (COUNT > 1 ? 4 + p / (COUNT - 1) * (SPW - 8) : SPW / 2), spy = v => SPH - 3 - v / SPMAX * (SPH - 6);
+const path = (rows, key) => rows.map((f, n) => (n ? 'L' : 'M') + spx(n).toFixed(1) + ',' + spy(f[key]).toFixed(1)).join('');
+KEYS.forEach(k => {
+  const row = document.createElement('div');
+  row.className = 'zrow';
+  row.innerHTML = '<span class="sw"></span><span class="zname">' + NAME[k] + '</span>'
+    + '<svg viewBox="0 0 ' + SPW + ' ' + SPH + '" aria-hidden="true"></svg><span class="zval"></span><span class="zsub"></span>';
+  zones.appendChild(row);
+  zw[k] = row.querySelector('.sw'); zv[k] = row.querySelector('.zval'); zs[k] = row.querySelector('.zsub');
+  const sp = row.querySelector('svg');
+  svg('line', { x1: 4, x2: SPW - 4, y1: spy(0), y2: spy(0), stroke: C.grid }, sp);
+  zl[k] = svg('path', { d: path(BY.off, k + 'L'), fill: 'none', stroke: C.neutral, 'stroke-width': 2, 'stroke-linejoin': 'round' }, sp);
+  zp[k] = svg('path', { fill: 'none', stroke: M.INK, 'stroke-width': 2, 'stroke-linejoin': 'round' }, sp);
+  zd[k] = svg('circle', { r: 4, fill: M.INK, stroke: '#fff', 'stroke-width': 2 }, sp);
+});
+
+function render(pos) {
+  lastPos = pos;
+  const f = FR[Math.round(pos)], rows = BY[now.side], d = f[now.side];
+  $('season').textContent = f.label + (f.name !== TM.name ? ' · ' + f.name : '') + ' · ' + f.games + ' games · ' + commas(d.fga)
+    + (now.side === 'off' ? ' shots' : ' shots against');
+  KEYS.forEach(k => {
+    const v = seriesAt(rows, k, pos), pps = seriesAt(rows, k + 'Pps', pos);
+    zv[k].textContent = v.toFixed(1) + '%';
+    zs[k].textContent = 'league ' + seriesAt(rows, k + 'L', pos).toFixed(1) + '% · ' + num(pps, 2) + ' points a shot (league '
+      + seriesAt(rows, k + 'LPps', pos).toFixed(2) + ')';
+    zw[k].style.background = isFinite(pps) ? M.color(pps) : C.off;
+    zd[k].setAttribute('cx', spx(pos)); zd[k].setAttribute('cy', spy(v));
+  });
+  const playing = !!player && player.playing();
+  $('note').textContent = sentence(f, now.side) + (COUNT > 1 && pos >= COUNT - 1 && !playing ? ' Press Play to watch the seasons.' : '');
+  draw(pos);
+}
+
+// ---- The switches. Changing the end of the floor or the shape moves the columns from one to the other.
+function show(next) {
+  now = Object.assign({}, now, next);
+  SIDES.forEach(s => { $('s-' + s).classList.toggle('on', s === now.side); $('s-' + s).setAttribute('aria-pressed', s === now.side); });
+  Object.keys(VIEWS).forEach(k => { $('v-' + k).classList.toggle('on', k === now.view); $('v-' + k).setAttribute('aria-pressed', k === now.view); });
+  $('head').textContent = headline(now.side);
+  $('zhead').textContent = (now.side === 'off' ? 'Share of the team’s shots' : 'Share of the shots taken against the team')
+    + ' · gray line and figures: the league';
+  KEYS.forEach(k => zp[k].setAttribute('d', path(BY[now.side], k)));
+  if (viewToken) viewToken.dead = true;
+  const my = viewToken = { dead: false }, from = Object.assign({}, view);
+  const to = Object.assign({ d: now.side === 'off' ? 0 : 1 }, VIEWS[now.view]);
+  render(lastPos);
+  tween(900, e => {
+    ['a', 'b', 'c', 'd'].forEach(k => { view[k] = lerp(from[k], to[k], e); });
+    draw(lastPos);
+  }, my);
+}
+SIDES.forEach(s => $('s-' + s).addEventListener('click', () => show({ side: s })));
+Object.keys(VIEWS).forEach(k => $('v-' + k).addEventListener('click', () => show({ view: k })));
+$('flat').addEventListener('click', () => {
+  const on = !$('flat').classList.contains('on');
+  setFlat(on); M.viewTo(on ? M.FLAT : M.HOME);
+});
+$('arcs').addEventListener('click', () => {
+  M.arcsOn = !M.arcsOn;
+  $('arcs').classList.toggle('on', M.arcsOn); $('arcs').setAttribute('aria-pressed', M.arcsOn);
+  M.redraw();
+});
+
+// ---- The numbers as a table, for anyone who would rather read than watch.
+$('table').innerHTML = '<tr><th>Season</th><th>Games</th><th>Shots</th><th>Shots<br>against</th>'
+  + KEYS.map(k => '<th>' + NAME[k] + '<br>own share</th><th>against</th><th>league</th>').join('') + '</tr>'
+  + FR.map(f => '<tr><td>' + f.label + '</td><td>' + f.games + '</td><td>' + commas(f.off.fga) + '</td><td>' + commas(f.def.fga) + '</td>'
+    + KEYS.map(k => '<td>' + f.off[k].toFixed(1) + '%</td><td>' + f.def[k].toFixed(1) + '%</td><td>' + f.off[k + 'L'].toFixed(1)
+    + '%</td>').join('') + '</tr>').join('');
+
+player = makePlayer({ count: COUNT, button: $('play'), slider: $('slider'), stepMs: 2200, render });
+show({});
+window.addEventListener('resize', () => { M.resize(); draw(lastPos); });
+</script>

@@ -1,4 +1,4 @@
-"""Animation samples: nine ideas for making the dashboard move.
+"""Animation samples: ten ideas for making the dashboard move.
 
 Experiments on the `ming-dashboard-samples` branch, not part of the build.
 Run from the project folder:
@@ -23,6 +23,7 @@ import streamlit as st  # noqa: E402
 from dashboard import db  # noqa: E402
 from samples import player_data  # noqa: E402
 from samples import sample_data as sd  # noqa: E402
+from samples import team_data  # noqa: E402
 from samples.page_builder import page  # noqa: E402
 
 # name: (file, the data it needs, height, what the motion says, where it would go)
@@ -80,10 +81,17 @@ SAMPLES = {
         "than the league and a pit sinks into the floor where less. Play runs the player's seasons.",
         "A player screen the spec does not have yet (needs the Spec Lead's OK)",
     ),
+    "10. Story in 3D: one team's shot mountain, at both ends": (
+        "team_mountain.html", ("shots", "team"), 900,
+        "Comparison. Choose a team and the columns stand where it shoots. Switch to Defense and they change into "
+        "the shots its opponents took against it. League and Difference work as in sample 9: a column rises where "
+        "the share of shots is above the league's and a pit sinks where it is below. Play runs the seasons.",
+        "A team screen the spec does not have yet (needs the Spec Lead's OK)",
+    ),
 }
 
-# Samples 8 and 9 read small files built from the NBA platform database
-# (python -m samples.build_shot_mountain, then samples.build_player_mountain), not the team's database.
+# Samples 8, 9 and 10 read small files built from the NBA platform database (python -m samples.build_shot_mountain,
+# then samples.build_player_mountain and samples.build_team_mountain), not the team's database.
 SHOT_FILE = Path(__file__).parent / "data" / "shot_mountain.json"
 GRID_FILE = Path(__file__).parent / "data" / "player_grid.json"   # sample 9's larger spots, with the league in them
 
@@ -111,6 +119,18 @@ def load_player(player_id: int) -> dict:
     return player_data.payload(player_id)
 
 
+@st.cache_data(ttl=600)
+def team_names() -> dict:
+    """The thirty teams, by today's name."""
+    return team_data.teams()
+
+
+@st.cache_data(ttl=600)
+def load_team(team_id: int) -> dict:
+    """One team's seasons at both ends of the floor, from the small tables in samples/data/."""
+    return team_data.payload(team_id)
+
+
 st.sidebar.title("Animation samples")
 choice = st.sidebar.radio("Sample", list(SAMPLES), label_visibility="collapsed")
 st.sidebar.caption(
@@ -129,5 +149,10 @@ if "player" in needs:
     who = st.selectbox(f"Player ({len(names)} with a season of at least {player_data.MIN_SHOTS} shots since 2010-11; "
                        "type to search)", list(names), index=start)
     everything = {**everything, "player": load_player(names[who])}
+if "team" in needs:
+    teams = team_names()
+    start = list(teams).index(team_data.DEFAULT_TEAM) if team_data.DEFAULT_TEAM in teams else 0
+    which = st.selectbox(f"Team ({len(teams)}, by today's name; every regular season since 2010-11)", list(teams), index=start)
+    everything = {**everything, "team": load_team(teams[which])}
 # Our own page and our own numbers: nothing a viewer typed ever reaches this frame.
 st.iframe(page(file, {key: everything[key] for key in needs}), height=height)
