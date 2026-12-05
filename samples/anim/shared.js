@@ -89,9 +89,7 @@ function makePlayer(o) {
     while (!my.dead && pos < count - 1) {
       const from = Math.floor(pos + 1e-6);
       const atFrame = pos - from < 1e-6;
-      // A stop on the way (pauseAt) or, where a page asks for one, before the first step (holdAtStart).
-      const ask = from > 0 ? o.pauseAt : o.holdAtStart;
-      const hold = atFrame && ask ? ask(from) : 0;
+      const hold = atFrame && from > 0 && o.pauseAt ? o.pauseAt(from) : 0;   // a stop on the way, where a page asks
       if (hold) await sleep(hold, my);
       if (my.dead) break;
       const start = pos;

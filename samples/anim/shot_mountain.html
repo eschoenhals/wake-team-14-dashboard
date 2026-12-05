@@ -4,8 +4,7 @@
   <p class="caption" id="cap"></p>
   <div class="grid">
     <div>
-      <div class="stage"><div id="shot"></div>
-      <canvas id="scene" role="img" aria-label="A basketball half court in three dimensions. A column stands on each spot of the floor: its height is how many shots a game are taken there, its color is how many points a shot from there is worth."></canvas></div>
+      <canvas id="scene" role="img" aria-label="A basketball half court in three dimensions. A column stands on each spot of the floor: its height is how many shots a game are taken there, its color is how many points a shot from there is worth."></canvas>
       <div class="legend">
         <div>Points per shot
           <div class="ramp"></div>
@@ -28,7 +27,6 @@
     <input type="range" id="slider" aria-label="Season">
     <button id="arcs" class="ghost on" aria-pressed="true">Shot arcs</button>
     <button id="flat" class="ghost" aria-pressed="false">Top view</button>
-    <button id="guide" class="ghost on" aria-pressed="true">Guided camera</button>
   </div>
   <details><summary>Show the numbers</summary><table id="table"></table></details>
   <div id="tip"></div>
@@ -62,7 +60,7 @@ $('arcnote').textContent = 'Each season flies one game’s worth of real shots (
 $('hnote').innerHTML = 'Column height: shots a game from that spot (square-root scale).<br>The few columns right under '
   + 'the hoop are cut off (white ring);<br>the tallest would stand ' + tallest.toFixed(1) + ' times as high.';
 
-// ---- Milestones the playback stops on; the note keeps the latest one passed.
+// ---- Milestones: the note under the zones keeps the latest one passed. Play runs through without stopping.
 const cross = SE.find(r => r.three > r.mid);
 const BEATS = {};
 BEATS[0] = first.label + ': ' + first.mid.toFixed(0) + '% of shots are mid-range jumpers worth ' + first.midPps.toFixed(2)
@@ -88,18 +86,12 @@ function spotTip(h) {
     + (full > 1 ? '<br>Column cut off: it would stand ' + full.toFixed(1) + ' times as tall' : '');
 }
 function setFlat(on) { $('flat').classList.toggle('on', on); $('flat').setAttribute('aria-pressed', on); }
-let guide = null, player = null;
+let player = null;
 const M = makeMountain({
   canvas: $('scene'), hexes: HX, radius: S.r, cap: CAP,
   labels: [['Threes', 0, 27.5, 3], ['Mid-range', 11, 13, 3], ['Rim', 0, -0.4, CAP + 4.8]],
   onHover: (h, ev) => showTip(ev, spotTip(h)), onLeave: hideTip, onTilt: setFlat,
-  onGrab: () => guide.release(),
 });
-// The guided camera's stops are the milestones: the mid-range at the start, the arc when threes pass it,
-// and the rim after the last season.
-const STOPS = { 0: 'mid' };
-if (cross && idx(cross) > 0) STOPS[idx(cross)] = 'three';
-guide = makeGuide(M, { count: COUNT, stops: STOPS, finale: 'rim', button: $('guide'), tag: $('shot') });
 function draw(pos) {
   const i = clamp(Math.floor(pos + 1e-9), 0, COUNT - 1), j = Math.min(i + 1, COUNT - 1), t = pos - i;
   const A = SE[i], B = SE[j];
@@ -144,7 +136,6 @@ function render(pos) {
   for (let n = 0; n <= Math.floor(pos + 1e-6); n++) if (BEATS[n]) beat = BEATS[n];
   const playing = !!player && player.playing();
   $('note').textContent = beat + (pos === 0 && !playing ? ' Press Play to watch the shots move.' : '');
-  guide.update(pos, playing);
   draw(pos);
 }
 
@@ -166,7 +157,6 @@ $('table').innerHTML = '<tr><th>Season</th>' + KEYS.map(k => '<th>' + NAME[k] + 
 
 player = makePlayer({
   count: COUNT, button: $('play'), slider: $('slider'), stepMs: 2400, render,
-  pauseAt: n => Math.max(BEATS[n] ? 2600 : 0, guide.hold(n)), holdAtStart: () => guide.hold(0),
 });
 window.addEventListener('resize', () => { M.resize(); draw(lastPos); });
 </script>

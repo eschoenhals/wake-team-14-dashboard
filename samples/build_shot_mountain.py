@@ -55,10 +55,10 @@ def label(start_year: int) -> str:
     return f"{start_year}-{str(start_year + 1)[-2:]}"
 
 
-def hex_of(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def hex_of(x: np.ndarray, y: np.ndarray, radius: float = HEX_RADIUS) -> tuple[np.ndarray, np.ndarray]:
     """The hexagon (column q, row r) each point falls in. One hexagon is centred on the hoop."""
-    q = (math.sqrt(3) / 3 * x - y / 3) / HEX_RADIUS
-    r = (2 / 3 * y) / HEX_RADIUS
+    q = (math.sqrt(3) / 3 * x - y / 3) / radius
+    r = (2 / 3 * y) / radius
     s = -q - r
     rq, rr, rs = np.round(q), np.round(r), np.round(s)
     dq, dr, ds = np.abs(rq - q), np.abs(rr - r), np.abs(rs - s)
@@ -69,8 +69,18 @@ def hex_of(x: np.ndarray, y: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return rq.astype(int), rr.astype(int)
 
 
-def hex_centre(q: int, r: int) -> tuple[float, float]:
-    return HEX_RADIUS * math.sqrt(3) * (q + r / 2), HEX_RADIUS * 1.5 * r
+def hex_centre(q: int, r: int, radius: float = HEX_RADIUS) -> tuple[float, float]:
+    return radius * math.sqrt(3) * (q + r / 2), radius * 1.5 * r
+
+
+def shot_grid(con):
+    """Every shot location of every season, counted. The court is drawn with the right corner on the
+    viewer's right when facing the basket, so x is flipped here once."""
+    return con.execute(f"""
+        select g.season_end_year as y, -s.loc_x / 10.0 as x, s.loc_y / 10.0 as d,
+               {ZONE_CASE} as zone, count(*) as fga, sum(s.made::int) as fgm,
+               sum(case when s.made then (case when s.shot_type like '3PT%' then 3 else 2 end) else 0 end) as pts
+        {SHOTS} group by all""").df()
 
 
 def quotas(counts: dict, n: int) -> dict:
@@ -92,13 +102,7 @@ def build(db_path: str) -> dict:
         group by 1""").fetchall())
     years = sorted(games)
 
-    # Every shot location, counted. The court is drawn with the right corner on the
-    # viewer's right when facing the basket, so x is flipped here once.
-    grid = con.execute(f"""
-        select g.season_end_year as y, -s.loc_x / 10.0 as x, s.loc_y / 10.0 as d,
-               {ZONE_CASE} as zone, count(*) as fga, sum(s.made::int) as fgm,
-               sum(case when s.made then (case when s.shot_type like '3PT%' then 3 else 2 end) else 0 end) as pts
-        {SHOTS} group by all""").df()
+    grid = shot_grid(con)
 
     # ---- Zone totals, checked against the database's own summary.
     zone_rows = grid.groupby(["y", "zone"])[["fga", "fgm", "pts"]].sum()

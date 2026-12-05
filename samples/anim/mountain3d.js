@@ -278,7 +278,6 @@ function makeMountain(o) {
   }
   cv.addEventListener('pointerdown', ev => {
     if (viewToken) viewToken.dead = true;
-    if (o.onGrab) o.onGrab();
     dragFrom = { x: ev.clientX, y: ev.clientY, az: cam.az, el: cam.el };
     cv.setPointerCapture(ev.pointerId); cv.classList.add('drag'); unhover();
   });
@@ -304,74 +303,12 @@ function makeMountain(o) {
   return m;
 }
 
-// ---- The guided camera. While the seasons play, it flies to a close-up at each stop the page names and
-// back out when play moves on; after the last season it visits one more close-up, then returns.
-// It only ever moves the camera because Play was pressed, and it lets go the moment the viewer grabs the court.
-const SHOTS = {
-  rim: { az: -0.3, el: 0.56, zoom: 1.95, tx: 0, ty: -15.5, tag: 'Close-up: at the rim' },
-  paint: { az: 0.35, el: 0.54, zoom: 1.9, tx: 0, ty: -9, tag: 'Close-up: the paint' },
-  mid: { az: -0.85, el: 0.46, zoom: 1.7, tx: 6, ty: -4, tag: 'Close-up: the mid-range' },
-  three: { az: 0.45, el: 0.4, zoom: 1.7, tx: 0, ty: 4.5, tag: 'Close-up: the three-point line' },
-};
-// o.count: how many frames; o.stops: { frame: shot name }; o.finale: the shot after the last frame;
-// o.button: the on/off switch; o.tag: where the close-up's name is shown.
-function makeGuide(m, o) {
-  let on = !REDUCED, shot = 'home', base = null, was = false, seen = 0, wait = null;
-  function go(name) {
-    if (name === shot || (name !== 'home' && m.cam.el > 1.4)) return;   // never out of the top view
-    if (shot === 'home') base = Object.assign({}, m.cam);               // where to come back to
-    shot = name;
-    m.viewTo(name === 'home' ? base : SHOTS[name], name === 'home' ? 1700 : 1300);
-    o.tag.textContent = name === 'home' ? o.tag.textContent : SHOTS[name].tag;
-    o.tag.classList.toggle('on', name !== 'home');
-  }
-  function drop() { if (wait) wait.dead = true; wait = null; }
-  function show() {
-    o.button.classList.toggle('on', on); o.button.setAttribute('aria-pressed', on);
-  }
-  const g = {
-    // How long playback should stop on a frame for its close-up, in milliseconds.
-    hold: n => (on && o.stops[n] ? 4400 : 0),
-    update(pos, playing) {
-      const n = Math.round(pos), exact = Math.abs(pos - n) < 1e-6;
-      if (on) {
-        if (playing) { drop(); go(exact && o.stops[n] ? o.stops[n] : 'home'); }
-        else if (was && seen > o.count - 1.5 && pos >= o.count - 1 && o.finale) {
-          drop();
-          const my = wait = { dead: false };
-          go(o.finale);
-          sleep(4400, my).then(() => { if (!my.dead) { wait = null; go('home'); } });
-        } else if (!wait) go('home');
-      }
-      was = playing; seen = pos;
-    },
-    // The viewer took the camera: stop guiding and leave the view where they put it.
-    release() {
-      drop();
-      shot = 'home'; o.tag.classList.remove('on');
-      on = false; show();
-    },
-  };
-  o.button.addEventListener('click', () => {
-    if (on) { drop(); go('home'); }
-    on = !on; show();
-  });
-  if (REDUCED) o.button.style.display = 'none';
-  show();
-  return g;
-}
-
 // The styles the shot-mountain pages share, and the tooltip that follows the pointer.
 const MOUNTAIN_CSS = `
   .wrap { position: relative; }
   .grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 22px; align-items: start; }
   @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
-  .stage { position: relative; }
   #scene { width: 100%; height: 500px; display: block; cursor: grab; touch-action: none; }
-  #shot { position: absolute; left: 8px; top: 8px; background: rgba(255,255,255,.92); border: 1px solid #DDE1E6;
-          border-radius: 6px; padding: 3px 10px; font-size: 13px; font-weight: 600; opacity: 0; transition: opacity .4s;
-          pointer-events: none; }
-  #shot.on { opacity: 1; }
   #scene.drag { cursor: grabbing; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: flex-start; color: #6B7480; font-size: 13px; margin-top: 4px; }
   .ramp { width: 160px; height: 10px; border-radius: 3px; margin-top: 4px;

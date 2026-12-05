@@ -4,8 +4,7 @@
   <p class="caption" id="cap"></p>
   <div class="grid">
     <div>
-      <div class="stage"><div id="shot"></div>
-      <canvas id="scene" role="img" aria-label="A basketball half court in three dimensions. A column stands on each spot of the floor: its height is the share of the player's shots taken there, its color is how many points a shot from there is worth."></canvas></div>
+      <canvas id="scene" role="img" aria-label="A basketball half court in three dimensions. A column stands on each spot of the floor: its height is the share of the player's shots taken there, its color is how many points a shot from there is worth."></canvas>
       <div class="legend">
         <div>Points per shot
           <div class="ramp"></div>
@@ -31,16 +30,15 @@
     </span>
     <button id="arcs" class="ghost on" aria-pressed="true">Shot arcs</button>
     <button id="flat" class="ghost" aria-pressed="false">Top view</button>
-    <button id="guide" class="ghost on" aria-pressed="true">Guided camera</button>
   </div>
   <details><summary>Show the numbers</summary><table id="table"></table></details>
   <div id="tip"></div>
 </div>
 <script>
-const S = DATA.shots, PL = DATA.player, HX = S.hexes, NH = HX.length, KEYS = S.zones;
+const S = DATA.grid, PL = DATA.player, HX = S.hexes, NH = HX.length, KEYS = S.zones;
 const NAME = { rim: 'At the rim', paint: 'Rest of the paint', mid: 'Mid-range', three: 'Threes' };
 const COME = { rim: 'at the rim', paint: 'from the rest of the paint', mid: 'from mid-range', three: 'from three' };
-const RS = 8.7;         // column height in feet = RS x the square root of the share of shots (in percent)
+const RS = 5.8;         // column height in feet = RS x the square root of the share of shots (in percent)
 const CAP = 13;         // taller columns are cut off here (and carry a white ring)
 const MINSHOTS = 0.4;   // a spot with fewer of the player's shots than this, after smoothing, stays flat
 const MINATT = 0.004;   // the same for the league, in shots a game
@@ -49,13 +47,15 @@ const PRIOR = 25;       // the player's color is pulled towards the league's at 
 const SHRINK = 40;      // the league's color is pulled towards 1.0 point, as in the league sample
 const WHO = PL.name, WHOSE = WHO + '’s';
 
-// ---- Smoothing, because one player's season is few shots for 574 spots: each spot keeps half of its shots
-// and shares the rest among the six spots around it, and that is done twice.
+// ---- The spots here are larger than in the league sample (S.r feet from centre to corner), because one
+// player's season is few shots. They are still smoothed once: each spot keeps half of its shots and shares
+// the rest among the spots around it.
 const NB = HX.map(() => []);
 for (let a = 0; a < NH; a++) for (let b = a + 1; b < NH; b++) {
   if (Math.hypot(HX[a][0] - HX[b][0], HX[a][1] - HX[b][1]) < S.r * 1.8) { NB[a].push(b); NB[b].push(a); }
 }
-const smooth = v => spread(spread(v));
+const smooth = v => spread(v);
+const around = (v, h) => NB[h].reduce((n, b) => n + v[b], v[h]);   // a spot and its neighbours, unsmoothed
 function spread(v) {
   const out = new Float32Array(NH);
   for (let h = 0; h < NH; h++) {
@@ -109,7 +109,7 @@ const lg = gaps(last);
 $('head').textContent = WHO + ': ' + last[lg.over].toFixed(0) + '% of shots ' + COME[lg.over] + ' in ' + last.label
   + ', against the league’s ' + last[lg.over + 'L'].toFixed(0) + '%';
 $('cap').textContent = WHOSE + ' field-goal attempts in regular seasons of at least ' + PL.min_shots + ' shots, from 2010-11 ('
-  + COUNT + (COUNT > 1 ? ' seasons, ' : ' season, ') + commas(total) + ' shots) · one column a spot · drag the court to turn it';
+  + COUNT + (COUNT > 1 ? ' seasons, ' : ' season, ') + commas(total) + ' shots) · one column a spot, each about 3 feet across · drag the court to turn it';
 $('zhead').textContent = 'Share of ' + WHOSE + ' shots · gray line and figures: the league';
 $('hnote').innerHTML = 'Column height: the share of the season’s shots from that spot (square-root scale), smoothed with '
   + 'the spots around it. A column cut off at the top carries a white ring.<br><b>Difference</b> is the player’s column '
@@ -125,29 +125,25 @@ const view = { a: 0, b: 1, c: 1 };
 let lastPos = COUNT - 1, viewToken = null;
 function spotTip(h) {
   const f = FR[Math.round(lastPos)], L = f.L, a = f.a[h], zone = KEYS[HX[h][2]];
+  const near = around(f.a, h), nearL = around(L.a, h);
   let s = '<b>' + NAME[zone] + '</b> · ' + Math.round(Math.hypot(HX[h][0], HX[h][1])) + ' ft from the hoop<br>' + f.label + ': '
-    + (a ? commas(a) + ' of ' + commas(f.fga) + ' shots from this spot (' + (a / f.fga * 100).toFixed(2) + '%)'
-         : 'no shots from this exact spot (the column is smoothed from the spots around it)')
-    + '<br>League: ' + (L.a[h] / L.fga * 100).toFixed(2) + '% of shots from this spot';
+    + (a ? commas(a) + ' of ' + commas(f.fga) + ' shots from this spot (' + (a / f.fga * 100).toFixed(1) + '%)'
+         : 'no shots from this exact spot')
+    + '<br>With the ' + NB[h].length + ' spots around it: ' + commas(near) + (near === 1 ? ' shot (' : ' shots (')
+    + (near / f.fga * 100).toFixed(1) + '%), which is what the column is smoothed from'
+    + '<br>League: ' + (L.a[h] / L.fga * 100).toFixed(1) + '% from this spot, ' + (nearL / L.fga * 100).toFixed(1)
+    + '% with the spots around it';
   if (a) s += '<br>' + (f.m[h] / a * 100).toFixed(0) + '% made · ' + (f.p[h] / a).toFixed(2) + ' points a shot'
     + (L.a[h] ? ' (league ' + (L.p[h] / L.a[h]).toFixed(2) + ')' : '');
   return s;
 }
 function setFlat(on) { $('flat').classList.toggle('on', on); $('flat').setAttribute('aria-pressed', on); }
-let guide = null, player = null;
+let player = null;
 const M = makeMountain({
   canvas: $('scene'), hexes: HX, radius: S.r, cap: CAP,
   labels: [['Threes', 0, 27.5, 3], ['Mid-range', 11, 13, 3], ['Rim', 0, -0.4, CAP + 4.8]],
   onHover: (h, ev) => showTip(ev, spotTip(h)), onLeave: hideTip, onTilt: setFlat,
-  onGrab: () => guide.release(),
 });
-// The guided camera stops on the zone where the player is furthest above the league: in the first season,
-// in each season where that zone changes (three such stops at most), and after the last season.
-const OVER = FR.map(f => gaps(f).over), STOPS = { 0: OVER[0] };
-for (let n = 1, extra = 0; n < COUNT - 1 && extra < 3; n++) {
-  if (OVER[n] !== OVER[n - 1]) { STOPS[n] = OVER[n]; extra++; }
-}
-guide = makeGuide(M, { count: COUNT, stops: STOPS, finale: OVER[COUNT - 1], button: $('guide'), tag: $('shot') });
 function draw(pos) {
   const i = clamp(Math.floor(pos + 1e-9), 0, COUNT - 1), j = Math.min(i + 1, COUNT - 1), t = pos - i;
   const A = FR[i], B = FR[j];
@@ -211,7 +207,6 @@ function render(pos) {
   });
   const playing = !!player && player.playing();
   $('note').textContent = sentence(f) + (COUNT > 1 && pos >= COUNT - 1 && !playing ? ' Press Play to watch the seasons.' : '');
-  guide.update(pos, playing);
   draw(pos);
 }
 
@@ -235,8 +230,7 @@ $('table').innerHTML = '<tr><th>Season</th><th>Games</th><th>Shots</th>'
 
 player = makePlayer({
   count: COUNT, button: $('play'), slider: $('slider'), stepMs: 2200, render,
-  pauseAt: n => guide.hold(n), holdAtStart: () => guide.hold(0),
 });
-if (COUNT < 2) ['play', 'slider', 'guide'].forEach(id => { $(id).style.display = 'none'; });
+if (COUNT < 2) ['play', 'slider'].forEach(id => { $(id).style.display = 'none'; });
 window.addEventListener('resize', () => { M.resize(); draw(lastPos); });
 </script>

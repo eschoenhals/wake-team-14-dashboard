@@ -102,7 +102,7 @@ Play runs the player's seasons, each with 150 of the player's real shots flying
 to the hoop. The side panel puts the player's share of shots in each zone beside
 the league's.
 
-The data comes from three small tables in `data/` (about 4 MB together), rebuilt
+The data comes from four small files in `data/` (about 3.6 MB together), rebuilt
 with `python -m samples.build_player_mountain` after `build_shot_mountain`.
 Building needs the `duckdb` package and the NBA platform database file; showing
 the sample needs neither.
@@ -117,32 +117,26 @@ Things to know before quoting it:
   10 shots apart.
 - Heights are shares of shots, not shots a game, so a player and the league can
   be compared. The scale is the same square root as sample 8.
-- One season is few shots for 574 spots, so the columns are smoothed: each spot
-  keeps half of its shots and shares the rest with the six around it, twice. The
-  hover box shows the unsmoothed count for the spot. In this sample the league's
-  shape is smoothed the same way, so it is a little softer than in sample 8.
+- The spots are larger than in sample 8: 259 of them, each about 3 feet across
+  (1.5 feet from centre to corner), against 574 of about 2 feet. One player's
+  season is too few shots for the smaller ones: in a typical player-season 63%
+  of them were empty and 48% of the rest held a single shot. With the larger
+  spots those figures are 46% and 34%. The three-point line and the corners are
+  drawn more coarsely as a result.
+- The columns are still smoothed, once: each spot keeps half of its shots and
+  shares the rest with the spots around it. Every spot the player shot from has
+  a column; a spot with no shot can have a short one, from its neighbours.
+- The hover box gives the real counts, unsmoothed: the shots from that spot, and
+  the shots from that spot together with the ones around it, which is what the
+  column is smoothed from.
+- The league's shape is counted in the same larger spots and smoothed the same
+  way (`data/player_grid.json`), so it is softer here than in sample 8.
 - Color is the player's points per shot at the spot, pulled towards the league's
   figure for that spot with the weight of 25 shots. A spot the player rarely
   uses therefore shows the league's color.
 - The headline and the sentence under the zones are written from the numbers:
   the zone where the player is furthest above the league, and the one furthest
   below.
-
-### Guided camera (samples 8 and 9)
-
-While the seasons play, the camera flies to a close-up at a few stops, holds
-about four seconds with the stop's sentence in the side panel, then pulls back
-and play goes on. After the last season it visits one more close-up and returns.
-
-- Sample 8 stops on the mid-range in the first season, on the three-point line
-  in the season threes pass the mid-range (2014-15), and on the rim at the end.
-- Sample 9 stops on the zone where the player is furthest above the league: in
-  the first season, at up to three seasons where that zone changes, and at the end.
-- It adds no number to the screen. The camera moves only because Play was
-  pressed, never on its own.
-- Dragging the court hands the camera to the viewer and switches the guide off;
-  the "Guided camera" button switches it back on. It never moves the camera out
-  of Top view, and viewers who ask for reduced motion do not get it.
 
 Samples 8 and 9 share one drawing helper, `anim/mountain3d.js`. A sample asks for
 it with a first line `<!-- needs: mountain3d.js -->`; `page_builder.py` puts the

@@ -74,7 +74,7 @@ SAMPLES = {
         "Three-pointer screen, after question 1 (needs the Spec Lead's OK)",
     ),
     "9. Story in 3D: one player's shot mountain": (
-        "player_mountain.html", ("shots", "player"), 900,
+        "player_mountain.html", ("grid", "player"), 900,
         "Comparison. Choose a player and the columns stand where that player shoots. Switch to League and they "
         "change into the league's shape; switch to Difference and a column rises where the player shoots more "
         "than the league and a pit sinks into the floor where less. Play runs the player's seasons.",
@@ -85,6 +85,7 @@ SAMPLES = {
 # Samples 8 and 9 read small files built from the NBA platform database
 # (python -m samples.build_shot_mountain, then samples.build_player_mountain), not the team's database.
 SHOT_FILE = Path(__file__).parent / "data" / "shot_mountain.json"
+GRID_FILE = Path(__file__).parent / "data" / "player_grid.json"   # sample 9's larger spots, with the league in them
 
 st.set_page_config(page_title="Animation samples", layout="wide")
 
@@ -94,6 +95,7 @@ def load() -> dict:
     """Every sample's numbers, cached for ten minutes."""
     data = sd.everything(db.get_engine())
     data["shots"] = json.loads(SHOT_FILE.read_text(encoding="utf-8"))
+    data["grid"] = json.loads(GRID_FILE.read_text(encoding="utf-8"))
     return data
 
 
