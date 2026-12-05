@@ -1,0 +1,131 @@
+"""Animation samples: nine ideas for making the dashboard move.
+
+Experiments on the `ming-dashboard-samples` branch, not part of the build.
+Run from the project folder:
+
+    streamlit run samples/animation_samples.py
+
+Each sample is a small self-contained page (samples/anim/*.html) fed with real
+numbers from the team's database (samples/sample_data.py). Every one opens on
+its finished frame, which shows the figures in spec.md, and plays on request.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import streamlit as st  # noqa: E402
+
+from dashboard import db  # noqa: E402
+from samples import player_data  # noqa: E402
+from samples import sample_data as sd  # noqa: E402
+from samples.page_builder import page  # noqa: E402
+
+# name: (file, the data it needs, height, what the motion says, where it would go)
+SAMPLES = {
+    "1. Opening: 37 seasons in five seconds": (
+        "tiles.html", ("trends", "referees"), 500,
+        "Each headline number runs from its 1985-86 value to today's, so it arrives with its comparison.",
+        "Cover page or Overview tiles",
+    ),
+    "2. Three-pointer: season playback": (
+        "three_pointer.html", ("trends",), 560,
+        "Time. 100 shots fill up season by season; the run pauses on shortened and COVID seasons.",
+        "Three-pointer screen, question 1",
+    ),
+    "3. Rest: sorting the games": (
+        "rest.html", ("rest",), 680,
+        "Fair comparison. The games sort themselves road from home, then rested from second night, "
+        "which is why the spec compares like with like.",
+        "Rest and schedule screen, question 6",
+    ),
+    "4. Referees: the shuffle": (
+        "referees.html", ("referees",), 560,
+        "Chance. Deal the same games to referees at random and watch how far luck alone spreads them; "
+        "then see the real referees spread further.",
+        "Referees screen, questions 9 and 10",
+    ),
+    "5. Overview: the race": (
+        "race.html", ("trends",), 470,
+        "Change. Four areas start level in 1985-86; one runs away.",
+        "Overview screen, question 11",
+    ),
+    "6. Playoffs: the switch": (
+        "playoffs.html", ("playoffs",), 500,
+        "Difference. The same seven bars slide between regular season and playoffs, "
+        "so the eye catches what moves and what does not.",
+        "Playoffs screen, question 12",
+    ),
+    "7. Story: the death of the mid-range": (
+        "midrange.html", ("zones",), 700,
+        "Place. One dot per point a game, standing where it was scored. As the seasons play, "
+        "dots leave the middle of the floor for the rim and the arc. A new story, not yet in the spec.",
+        "Three-pointer screen, after question 1 (needs the Spec Lead's OK)",
+    ),
+    "8. Story in 3D: the shot mountain": (
+        "shot_mountain.html", ("shots",), 860,
+        "Time and place. A column stands on every spot of the floor, as tall as the shots taken there. "
+        "As the seasons play, the mid-range hills sink and a ridge rises along the arc, while one game's "
+        "worth of real shots flies to the hoop. A new story from a second database, not yet in the spec.",
+        "Three-pointer screen, after question 1 (needs the Spec Lead's OK)",
+    ),
+    "9. Story in 3D: one player's shot mountain": (
+        "player_mountain.html", ("shots", "player"), 900,
+        "Comparison. Choose a player and the columns stand where that player shoots. Switch to League and they "
+        "change into the league's shape; switch to Difference and a column rises where the player shoots more "
+        "than the league and a pit sinks into the floor where less. Play runs the player's seasons.",
+        "A player screen the spec does not have yet (needs the Spec Lead's OK)",
+    ),
+}
+
+# Samples 8 and 9 read small files built from the NBA platform database
+# (python -m samples.build_shot_mountain, then samples.build_player_mountain), not the team's database.
+SHOT_FILE = Path(__file__).parent / "data" / "shot_mountain.json"
+
+st.set_page_config(page_title="Animation samples", layout="wide")
+
+
+@st.cache_data(ttl=600)
+def load() -> dict:
+    """Every sample's numbers, cached for ten minutes."""
+    data = sd.everything(db.get_engine())
+    data["shots"] = json.loads(SHOT_FILE.read_text(encoding="utf-8"))
+    return data
+
+
+@st.cache_data(ttl=600)
+def player_names() -> dict:
+    """Every player with a season of at least 300 shots, the busiest shooters first."""
+    return player_data.players()
+
+
+@st.cache_data(ttl=600)
+def load_player(player_id: int) -> dict:
+    """One player's seasons, from the small tables in samples/data/."""
+    return player_data.payload(player_id)
+
+
+st.sidebar.title("Animation samples")
+choice = st.sidebar.radio("Sample", list(SAMPLES), label_visibility="collapsed")
+st.sidebar.caption(
+    "Experiments, not the dashboard. Real numbers from the database; "
+    "each sample opens on its finished frame. Press Play."
+)
+
+file, needs, height, says, where = SAMPLES[choice]
+everything = load()
+st.subheader(choice)
+st.caption(f"**What the motion says:** {says}  \n**Where it would go:** {where}")
+if "player" in needs:
+    # The viewer picks from a list; nothing typed here reaches a query.
+    names = player_names()
+    start = list(names).index(player_data.DEFAULT_PLAYER) if player_data.DEFAULT_PLAYER in names else 0
+    who = st.selectbox(f"Player ({len(names)} with a season of at least {player_data.MIN_SHOTS} shots since 2010-11; "
+                       "type to search)", list(names), index=start)
+    everything = {**everything, "player": load_player(names[who])}
+# Our own page and our own numbers: nothing a viewer typed ever reaches this frame.
+st.iframe(page(file, {key: everything[key] for key in needs}), height=height)

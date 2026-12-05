@@ -1,0 +1,150 @@
+<style>
+  .status { display: flex; gap: 14px; align-items: baseline; margin: 4px 0 2px; min-height: 27px; flex-wrap: wrap; }
+  #band { transition: opacity .5s; }
+</style>
+<div class="wrap">
+  <p class="headline" id="head"></p>
+  <p class="caption" id="cap"></p>
+  <div class="controls" id="tabs" style="margin: 0 0 10px">
+    <button class="ghost on" data-m="fouls">Fouls per game</button>
+    <button class="ghost" data-m="points">Total points</button>
+    <button class="ghost" data-m="home_win">Home win share</button>
+  </div>
+  <div class="status"><span class="season" id="state"></span><span class="note" id="read"></span></div>
+  <svg id="strip" viewBox="0 0 920 284" role="img" aria-label="One dot per referee, no names"></svg>
+  <div class="controls">
+    <button id="play">Play</button>
+    <button class="ghost" id="shuffle">Shuffle once</button>
+    <button class="ghost" id="real">Show real</button>
+  </div>
+</div>
+<script>
+// One dot per referee. The page never receives a name or an ID, only each
+// referee's average difference from the season average, in a random order.
+const REFS = DATA.referees, N = REFS.referees;
+const META = {
+  fouls: { unit: 'fouls a game', d: 2, axis: 'Fouls called per game, compared with the season average',
+           head: (g, l) => 'Referees differ by ' + g + ' fouls a game; luck alone would give ' + l },
+  points: { unit: 'points a game', d: 2, axis: 'Total points per game, compared with the season average',
+            head: (g, l) => 'Referees differ by ' + g + ' points a game; luck alone would give ' + l },
+  home_win: { unit: 'percentage points', d: 1, axis: 'Home win share, percentage points from the season average',
+              head: (g, l) => 'Home win share differs by ' + g + ' points between referees; luck alone would give ' + l },
+};
+const W = 920, L = 24, RT = 24, TOP = 32, CY = 128, AX = 228, RAD = 6.5;
+const strip = $('strip');
+const staticG = svg('g', {}, strip), bandG = svg('g', { id: 'band' }, strip), dotG = svg('g', {}, strip);
+const dots = [];
+for (let i = 0; i < N; i++) dots.push(svg('circle', { r: RAD, stroke: '#fff', 'stroke-width': 1 }, dotG));
+
+let key, M, xmax, cur = null, token = null, round = 0;
+const X = v => L + ((v + xmax) / (2 * xmax)) * (W - L - RT);
+const fresh = () => { if (token) token.dead = true; token = { dead: false }; return token; };
+function spread(a) {
+  const m = a.reduce((s, v) => s + v, 0) / a.length;
+  return Math.sqrt(a.reduce((s, v) => s + (v - m) * (v - m), 0) / (a.length - 1));
+}
+
+// Stack dots that would overlap, nearest free level first.
+function swarm(values) {
+  const step = 2 * RAD + 1.5, placed = [], out = new Array(values.length);
+  const order = values.map((v, i) => i).sort((a, b) => values[a] - values[b]);
+  for (const i of order) {
+    const x = X(values[i]);
+    let y = CY;
+    for (let k = 0; k < 40; k++) {
+      y = CY + Math.ceil(k / 2) * (k % 2 ? -1 : 1) * step;
+      if (!placed.some(p => (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y) < step * step)) break;
+    }
+    placed.push({ x, y });
+    out[i] = { x, y };
+  }
+  return out;
+}
+
+function drawStatic() {
+  staticG.innerHTML = ''; bandG.innerHTML = '';
+  const b0 = X(-2 * M.luck), b1 = X(2 * M.luck);
+  svg('rect', { x: b0, y: TOP, width: b1 - b0, height: AX - TOP, fill: C.accent, opacity: 0.09 }, bandG);
+  svg('text', { x: (b0 + b1) / 2, y: TOP - 10, 'text-anchor': 'middle', 'font-size': 12.5, fill: C.muted },
+      bandG, 'Luck alone: about 95 of 100 referees land in this band');
+  svg('line', { x1: X(0), x2: X(0), y1: TOP, y2: AX, stroke: C.dim, 'stroke-dasharray': '3 4' }, staticG);
+  svg('line', { x1: L, x2: W - RT, y1: AX, y2: AX, stroke: C.neutral }, staticG);
+  const step = [0.5, 1, 2, 5, 10].find(s => xmax / s <= 4.5) || 10;
+  for (let v = -Math.floor(xmax / step) * step; v <= xmax + 1e-9; v += step) {
+    svg('line', { x1: X(v), x2: X(v), y1: AX, y2: AX + 5, stroke: C.neutral }, staticG);
+    svg('text', { x: X(v), y: AX + 20, 'text-anchor': 'middle', 'font-size': 12, fill: C.muted }, staticG,
+        Math.abs(v) < 1e-9 ? 'Season average' : signed(v, step < 1 ? 1 : 0));
+  }
+  svg('text', { x: (L + W - RT) / 2, y: AX + 42, 'text-anchor': 'middle', 'font-size': 12.5, fill: C.muted },
+      staticG, META[key].axis);
+}
+
+function place(values, isReal, ms, my) {
+  const target = swarm(values), from = cur || target;
+  dots.forEach((d, i) => {
+    const outside = Math.abs(values[i]) > 2 * M.luck;
+    d.setAttribute('fill', isReal ? C.accent : C.dim);
+    d.setAttribute('opacity', isReal ? (outside ? 1 : 0.5) : 0.75);
+  });
+  return tween(ms, t => {
+    cur = target.map((p, i) => ({ x: lerp(from[i].x, p.x, t), y: lerp(from[i].y, p.y, t) }));
+    cur.forEach((p, i) => { dots[i].setAttribute('cx', p.x.toFixed(1)); dots[i].setAttribute('cy', p.y.toFixed(1)); });
+  }, my);
+}
+
+function showReal(ms, my, withLuck) {
+  const meta = META[key], outside = M.real.filter(v => Math.abs(v) > 2 * M.luck).length;
+  $('state').textContent = 'Real referees';
+  $('read').textContent = 'Spread ' + M.gap.toFixed(meta.d) + ' ' + meta.unit + (withLuck
+    ? ' · luck alone would give ' + M.luck.toFixed(meta.d) + ' · ' + outside + ' of ' + N
+      + ' referees fall outside the band (luck alone: about ' + Math.round(N * 0.05) + ')'
+    : '');
+  return place(M.real, true, ms, my);
+}
+
+function showShuffle(ms, my) {
+  const run = M.shuffles[round % M.shuffles.length], meta = META[key];
+  round++;
+  $('state').textContent = 'Same games, dealt to referees at random: round ' + round;
+  $('read').textContent = 'Spread ' + spread(run).toFixed(meta.d) + ' ' + meta.unit;
+  bandG.setAttribute('opacity', 1);
+  return place(run, false, ms, my);
+}
+
+async function play() {
+  const my = fresh();
+  round = 0;
+  bandG.setAttribute('opacity', 0);
+  await showReal(500, my, false);
+  await sleep(1400, my);
+  for (let k = 0; k < 6 && !my.dead; k++) {
+    await showShuffle(650, my);
+    await sleep(560, my);
+  }
+  if (my.dead) return;
+  await sleep(300, my);
+  if (my.dead) return;
+  await showReal(950, my, true);
+  if (!my.dead) $('play').textContent = 'Replay';
+}
+
+function setMeasure(k) {
+  key = k; M = REFS.measures[k];
+  const all = M.real.concat(...M.shuffles).map(Math.abs);
+  xmax = 1.12 * Math.max(2 * M.luck, ...all);
+  $('head').textContent = META[k].head(M.gap.toFixed(META[k].d), M.luck.toFixed(META[k].d));
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.m === k));
+  drawStatic();
+  cur = null; round = 0;
+  bandG.setAttribute('opacity', 1);
+  showReal(0, fresh(), true);
+}
+
+$('cap').textContent = '2018-19 to 2022-23 · ' + commas(REFS.games) + ' games with three officials · '
+  + N + ' referees with at least 100 games · no names shown';
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => setMeasure(b.dataset.m)));
+$('play').addEventListener('click', play);
+$('shuffle').addEventListener('click', () => showShuffle(650, fresh()));
+$('real').addEventListener('click', () => { bandG.setAttribute('opacity', 1); showReal(800, fresh(), true); });
+setMeasure('fouls');
+</script>

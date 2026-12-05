@@ -1,0 +1,192 @@
+<style>
+  #stage { width: 100%; height: 450px; display: block; }
+  #note { margin: 6px 0 0; color: #1F2933; }
+</style>
+<div class="wrap">
+  <p class="headline" id="head"></p>
+  <p class="caption" id="cap"></p>
+  <canvas id="stage" role="img" aria-label="One dot per team per game, grouped by venue and rest"></canvas>
+  <p class="note" id="note"></p>
+  <div class="controls">
+    <button id="play">Play</button>
+    <button class="ghost step" data-s="0">1 All games</button>
+    <button class="ghost step" data-s="1">2 Road vs home</button>
+    <button class="ghost step" data-s="2">3 Rested vs second night</button>
+    <button class="ghost step" data-s="3">4 Zoom in</button>
+  </div>
+</div>
+<script>
+const REST = DATA.rest, G = REST.groups, COST = REST.cost;
+// A fixed scatter, so the picture is the same on every visit.
+function rng(seed) {
+  return function () {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rand = rng(14);
+const dots = REST.dots.map(d => ({ m: d[0], road: d[1], b2b: d[2], u: rand(), j: rand() - 0.5 }));
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const road = dots.filter(d => d.road), home = dots.filter(d => !d.road);
+const roadAvg = mean(road.map(d => d.m)), homeAvg = mean(home.map(d => d.m));
+
+$('head').textContent = 'On the second night, road teams lose ' + COST.road.margin.toFixed(1)
+  + ' points, home teams ' + COST.home.margin.toFixed(1);
+$('cap').textContent = '2022-23 · one dot per team per game, placed by its point margin · each team’s first game left out · '
+  + COST.road.b2b_games + ' road and ' + COST.home.b2b_games + ' home back-to-back games';
+const NOTES = [
+  'Every team game of 2022-23 (' + commas(dots.length) + '). The average margin is ' + signed(REST.all_margin, 1)
+    + ': every win is someone else’s loss.',
+  'Split by venue. Home teams average ' + signed(homeAvg, 1) + ' and road teams ' + signed(roadAvg, 1)
+    + ', so road and home games cannot be mixed.',
+  'Split again by rest. The second nights of a back-to-back are in blue.',
+  'Zoom in on the averages: a back-to-back costs ' + COST.road.margin.toFixed(1) + ' points on the road and '
+    + COST.home.margin.toFixed(1) + ' at home, small beside the swing from game to game.',
+];
+
+const cv = $('stage'), ctx = cv.getContext('2d');
+const H = 450, PL = 50, PR = 14, PT = 54, PB = 14, GUT = 26;
+let W = 0, s = 3, token = null;
+const fresh = () => { if (token) token.dead = true; token = { dead: false }; return token; };
+
+function slots() {
+  const sw = (W - PL - PR - 3 * GUT) / 4;
+  return [0, 1, 2, 3].map(k => ({ lo: PL + k * (sw + GUT), hi: PL + k * (sw + GUT) + sw }));
+}
+function span(d, stage, S) {
+  if (stage === 0) return [S[0].lo, S[3].hi];
+  if (stage === 1) return d.road ? [S[0].lo, S[1].hi] : [S[2].lo, S[3].hi];
+  const k = (d.road ? 0 : 2) + (d.b2b ? 1 : 0);
+  return [S[k].lo, S[k].hi];
+}
+function columns(S) {
+  const four = [['road_rested', 'Road, rested'], ['road_b2b', 'Road, second night'],
+                ['home_rested', 'Home, rested'], ['home_b2b', 'Home, second night']];
+  return [
+    [{ lo: S[0].lo, hi: S[3].hi, title: 'All team games', n: dots.length, v: REST.all_margin }],
+    [{ lo: S[0].lo, hi: S[1].hi, title: 'Road', n: road.length, v: roadAvg },
+     { lo: S[2].lo, hi: S[3].hi, title: 'Home', n: home.length, v: homeAvg }],
+    four.map((g, k) => ({ lo: S[k].lo, hi: S[k].hi, title: g[1], n: G[g[0]].games, v: G[g[0]].margin, hot: k % 2 === 1 })),
+  ];
+}
+function haloText(text, x, y, color) {
+  ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+}
+
+function draw() {
+  const dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  const S = slots();
+  const a = Math.min(Math.floor(s), 2), b = Math.min(a + 1, 2), f = s < 2 ? s - a : 0;
+  const zoom = clamp(s - 2, 0, 1), hot = clamp(s - 1, 0, 1);
+  const half = lerp(45, 8, zoom);                     // the margin scale: +/-45 points, then +/-8
+  const Y = m => PT + (1 - (m + half) / (2 * half)) * (H - PT - PB);
+  const font = (px, bold) => { ctx.font = (bold ? '600 ' : '') + px + 'px "Source Sans 3","Source Sans Pro",system-ui,sans-serif'; };
+
+  // Scale lines: the wide scale fades out as the zoomed one fades in.
+  [[[-40, -20, 0, 20, 40], 1 - zoom], [[-8, -4, 0, 4, 8], zoom]].forEach(([ticks, alpha]) => {
+    if (alpha < 0.02) return;
+    ctx.globalAlpha = alpha;
+    font(12, false); ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    ticks.forEach(v => {
+      const y = Y(v);
+      if (y < PT - 1 || y > H - PB + 1) return;
+      ctx.strokeStyle = v === 0 ? C.neutral : C.grid; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(PL - 4, y); ctx.lineTo(W - PR, y); ctx.stroke();
+      ctx.fillStyle = C.muted; ctx.fillText(signed(v, 0), PL - 10, y);
+    });
+  });
+  ctx.globalAlpha = 1;
+
+  // The games.
+  ctx.save();
+  ctx.beginPath(); ctx.rect(PL - 4, PT, W - PL - PR + 8, H - PT - PB); ctx.clip();
+  const base = lerp(0.5, 0.13, zoom);
+  function batch(want, color, alpha) {
+    if (alpha < 0.01) return;
+    ctx.globalAlpha = alpha; ctx.fillStyle = color; ctx.beginPath();
+    for (const d of dots) {
+      if (!want(d)) continue;
+      const p = span(d, a, S), q = span(d, b, S);
+      const x = lerp(p[0] + d.u * (p[1] - p[0]), q[0] + d.u * (q[1] - q[0]), f);
+      const y = Y(d.m + d.j * 0.8);
+      ctx.moveTo(x + 2.3, y); ctx.arc(x, y, 2.3, 0, 6.2832);
+    }
+    ctx.fill();
+  }
+  batch(d => !d.b2b, C.dim, base);
+  batch(d => d.b2b, C.dim, base * (1 - hot));
+  batch(d => d.b2b, C.accent, Math.min(1, base * 1.6) * hot);
+  ctx.restore();
+
+  // Each group's title, game count and average line.
+  const alphas = [clamp(1 - s, 0, 1), clamp(1 - Math.abs(s - 1), 0, 1), clamp(s - 1, 0, 1)];
+  columns(S).forEach((set, k) => {
+    if (alphas[k] < 0.02) return;
+    ctx.globalAlpha = alphas[k];
+    set.forEach(c => {
+      const mid = (c.lo + c.hi) / 2, y = Y(c.v), color = c.hot ? C.accent : C.text;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      font(14.5, true); ctx.fillStyle = color; ctx.fillText(c.title, mid, 18);
+      font(12.5, false); ctx.fillStyle = C.muted; ctx.fillText(commas(c.n) + ' games', mid, 36);
+      ctx.strokeStyle = color; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(c.lo, y); ctx.lineTo(c.hi, y); ctx.stroke();
+      font(14.5, true); ctx.textAlign = 'left';
+      haloText('Average ' + signed(c.v, 1), c.lo + 4, y - 8, color);
+    });
+  });
+
+  // The cost of a back-to-back: the gap between each pair of averages.
+  if (zoom > 0.02) {
+    ctx.globalAlpha = zoom;
+    [['road', 0], ['home', 2]].forEach(([venue, k]) => {
+      const x = (S[k].hi + S[k + 1].lo) / 2;
+      const y1 = Y(G[venue + '_rested'].margin), y2 = Y(G[venue + '_b2b'].margin);
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 6, y1); ctx.lineTo(x + 6, y1); ctx.moveTo(x, y1); ctx.lineTo(x, y2);
+      ctx.moveTo(x - 6, y2); ctx.lineTo(x + 6, y2); ctx.stroke();
+      font(16, true); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+      haloText(COST[venue].margin.toFixed(1) + ' points', x, Math.min(y1, y2) - 30, C.accent);
+    });
+  }
+  ctx.globalAlpha = 1;
+}
+
+function mark() {
+  const k = Math.round(s);
+  $('note').textContent = NOTES[k];
+  document.querySelectorAll('button.step').forEach(btn => btn.classList.toggle('on', +btn.dataset.s === k));
+}
+function move(target, my) {
+  const from = s;
+  return tween(1000 * Math.max(0.7, Math.abs(target - from)), t => { s = lerp(from, target, t); draw(); mark(); }, my);
+}
+async function play() {
+  const my = fresh();
+  s = 0; draw(); mark();
+  for (const [target, hold] of [[1, 1500], [2, 1700], [3, 1900]]) {
+    await sleep(hold, my);
+    if (my.dead) return;
+    await move(target, my);
+  }
+  if (!my.dead) $('play').textContent = 'Replay';
+}
+function size() {
+  const dpr = window.devicePixelRatio || 1;
+  W = cv.clientWidth;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  draw();
+}
+
+$('play').addEventListener('click', play);
+document.querySelectorAll('button.step').forEach(btn =>
+  btn.addEventListener('click', () => move(+btn.dataset.s, fresh())));
+window.addEventListener('resize', size);
+size(); mark();
+</script>

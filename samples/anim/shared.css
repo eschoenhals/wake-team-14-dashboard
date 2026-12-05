@@ -1,0 +1,23 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: transparent; }
+body {
+  font-family: "Source Sans 3", "Source Sans Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #1F2933; font-size: 15px; line-height: 1.4;
+}
+.wrap { max-width: 1080px; padding: 2px 4px 8px; }
+.headline { font-size: 21px; font-weight: 600; margin: 0 0 2px; }
+.caption { color: #6B7480; font-size: 13.5px; margin: 0 0 12px; }
+.note { color: #6B7480; font-size: 14px; min-height: 21px; }
+.season { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.big { font-size: 46px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.controls { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; flex-wrap: wrap; }
+button {
+  font: inherit; font-weight: 600; border: 1px solid #1F5FA8; background: #1F5FA8; color: #fff;
+  border-radius: 6px; padding: 6px 16px; cursor: pointer; min-width: 88px;
+}
+button.ghost { background: #fff; color: #1F5FA8; }
+button.ghost.on { background: #1F5FA8; color: #fff; }
+button:focus-visible, input:focus-visible { outline: 2px solid #1F2933; outline-offset: 2px; }
+input[type=range] { flex: 1; min-width: 160px; accent-color: #1F5FA8; }
+svg { display: block; width: 100%; height: auto; }
+svg text { font-family: inherit; }

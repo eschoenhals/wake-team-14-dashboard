@@ -1,0 +1,172 @@
+<!-- needs: mountain3d.js -->
+<div class="wrap" id="wrap">
+  <p class="headline">The mid-range hills sank, and a ridge rose along the arc</p>
+  <p class="caption" id="cap"></p>
+  <div class="grid">
+    <div>
+      <div class="stage"><div id="shot"></div>
+      <canvas id="scene" role="img" aria-label="A basketball half court in three dimensions. A column stands on each spot of the floor: its height is how many shots a game are taken there, its color is how many points a shot from there is worth."></canvas></div>
+      <div class="legend">
+        <div>Points per shot
+          <div class="ramp"></div>
+          <div class="ticks"><span>0.7</span><span>1.0</span><span>1.3</span></div>
+        </div>
+        <div id="hnote"></div>
+        <div class="key">Arcs: <i></i>made <i class="miss"></i>missed</div>
+      </div>
+      <p class="small" id="arcnote"></p>
+    </div>
+    <div>
+      <div class="season" id="season"></div>
+      <p class="zhead">Share of all shots</p>
+      <div id="zones"></div>
+      <p class="note" id="note"></p>
+    </div>
+  </div>
+  <div class="controls">
+    <button id="play">Play</button>
+    <input type="range" id="slider" aria-label="Season">
+    <button id="arcs" class="ghost on" aria-pressed="true">Shot arcs</button>
+    <button id="flat" class="ghost" aria-pressed="false">Top view</button>
+    <button id="guide" class="ghost on" aria-pressed="true">Guided camera</button>
+  </div>
+  <details><summary>Show the numbers</summary><table id="table"></table></details>
+  <div id="tip"></div>
+</div>
+<script>
+const S = DATA.shots, SE = S.seasons, HX = S.hexes, NH = HX.length, KEYS = S.zones;
+const NAME = { rim: 'At the rim', paint: 'Rest of the paint', mid: 'Mid-range', three: 'Threes' };
+const SHRINK = 40;      // a spot with few shots is pulled towards 1.0 point, so thin evidence stays gray
+const MINATT = 0.004;   // spots with fewer shots a game than this (about five a season) stay flat
+const ROOT = 6.7;       // column height in feet = ROOT x the square root of shots a game
+const CAP = 13;         // the few columns right under the hoop are cut off here
+const COUNT = SE.length, first = SE[0], last = SE[COUNT - 1];
+
+SE.forEach(s => {
+  s.att = s.a.map(v => v / s.games);
+  s.val = s.a.map((v, h) => (s.p[h] + SHRINK) / (v + SHRINK));
+  KEYS.forEach(k => {
+    const z = s.zones[k];
+    s[k] = z.a / s.fga * 100; s[k + 'Pps'] = z.p / z.a;
+  });
+});
+const tallest = ROOT * Math.sqrt(Math.max(...SE.map(s => Math.max(...s.att)))) / CAP;
+const allShots = SE.reduce((n, s) => n + s.fga, 0);
+const idx = s => SE.findIndex(f => f.season === s.season);
+
+$('cap').textContent = 'Every field-goal attempt of the regular seasons ' + first.label + ' to ' + last.label + ' ('
+  + (allShots / 1e6).toFixed(2) + ' million), standing where it was taken · both teams together · drag the court to turn it';
+$('arcnote').textContent = 'Each season flies one game’s worth of real shots (' + first.arcs.length + ' to ' + last.arcs.length
+  + '), drawn at random with every zone and result at its true share. Where each arc starts is real; '
+  + 'how high it flies is drawn for illustration, because the database records the spot of a shot, not its flight.';
+$('hnote').innerHTML = 'Column height: shots a game from that spot (square-root scale).<br>The few columns right under '
+  + 'the hoop are cut off (white ring);<br>the tallest would stand ' + tallest.toFixed(1) + ' times as high.';
+
+// ---- Milestones the playback stops on; the note keeps the latest one passed.
+const cross = SE.find(r => r.three > r.mid);
+const BEATS = {};
+BEATS[0] = first.label + ': ' + first.mid.toFixed(0) + '% of shots are mid-range jumpers worth ' + first.midPps.toFixed(2)
+  + ' points each, and ' + first.three.toFixed(0) + '% are threes worth ' + first.threePps.toFixed(2)
+  + '.';
+if (cross && idx(cross) > 0) BEATS[idx(cross)] = cross.label + ': threes pass the mid-range for the first time ('
+  + cross.three.toFixed(1) + '% of shots to ' + cross.mid.toFixed(1) + '%).';
+BEATS[COUNT - 1] = last.label + ': the mid-range is down to ' + last.mid.toFixed(0) + '% of shots from '
+  + first.mid.toFixed(0) + '%, and threes are up to ' + last.three.toFixed(0) + '% from ' + first.three.toFixed(0)
+  + '%. A mid-range shot is still worth ' + last.midPps.toFixed(2) + ' points; a three, ' + last.threePps.toFixed(2)
+  + '; a shot at the rim, ' + last.rimPps.toFixed(2) + '.';
+
+// ---- The court.
+let lastPos = COUNT - 1;
+function spotTip(h) {
+  const f = SE[Math.round(lastPos)], a = f.a[h], zone = KEYS[HX[h][2]];
+  const where = '<b>' + NAME[zone] + '</b> · ' + Math.round(Math.hypot(HX[h][0], HX[h][1])) + ' ft from the hoop<br>';
+  if (!a) return where + f.label + ': no shots from this spot';
+  const full = ROOT * Math.sqrt(a / f.games) / CAP;
+  return where + f.label + ': ' + (a / f.games).toFixed(2) + ' shots a game (' + commas(a) + ' in the season)<br>'
+    + (f.m[h] / a * 100).toFixed(1) + '% made · ' + (f.p[h] / a).toFixed(2) + ' points a shot<br>'
+    + first.label + ': ' + first.att[h].toFixed(2) + ' shots a game'
+    + (full > 1 ? '<br>Column cut off: it would stand ' + full.toFixed(1) + ' times as tall' : '');
+}
+function setFlat(on) { $('flat').classList.toggle('on', on); $('flat').setAttribute('aria-pressed', on); }
+let guide = null, player = null;
+const M = makeMountain({
+  canvas: $('scene'), hexes: HX, radius: S.r, cap: CAP,
+  labels: [['Threes', 0, 27.5, 3], ['Mid-range', 11, 13, 3], ['Rim', 0, -0.4, CAP + 4.8]],
+  onHover: (h, ev) => showTip(ev, spotTip(h)), onLeave: hideTip, onTilt: setFlat,
+  onGrab: () => guide.release(),
+});
+// The guided camera's stops are the milestones: the mid-range at the start, the arc when threes pass it,
+// and the rim after the last season.
+const STOPS = { 0: 'mid' };
+if (cross && idx(cross) > 0) STOPS[idx(cross)] = 'three';
+guide = makeGuide(M, { count: COUNT, stops: STOPS, finale: 'rim', button: $('guide'), tag: $('shot') });
+function draw(pos) {
+  const i = clamp(Math.floor(pos + 1e-9), 0, COUNT - 1), j = Math.min(i + 1, COUNT - 1), t = pos - i;
+  const A = SE[i], B = SE[j];
+  for (let h = 0; h < NH; h++) {
+    const att = lerp(A.att[h], B.att[h], t), full = att >= MINATT ? ROOT * Math.sqrt(att) : 0;
+    M.hgt[h] = Math.min(full, CAP); M.cut[h] = full > CAP ? 1 : 0;
+    M.val[h] = lerp(A.val[h], B.val[h], t);
+  }
+  M.draw({ sway: Math.sin(2 * Math.PI * pos / (COUNT - 1)), from: A.arcs, to: B.arcs, t });
+}
+
+// ---- The side panel: four zones, each with its share of shots and a small line of every season.
+const zones = $('zones'), zv = {}, zs = {}, zw = {}, zd = {};
+const SPW = 104, SPH = 30, SPMAX = 45;
+const spx = p => 4 + p / (COUNT - 1) * (SPW - 8), spy = v => SPH - 3 - v / SPMAX * (SPH - 6);
+KEYS.forEach(k => {
+  const row = document.createElement('div');
+  row.className = 'zrow';
+  row.innerHTML = '<span class="sw"></span><span class="zname">' + NAME[k] + '</span>'
+    + '<svg viewBox="0 0 ' + SPW + ' ' + SPH + '" aria-hidden="true"></svg><span class="zval"></span><span class="zsub"></span>';
+  zones.appendChild(row);
+  zw[k] = row.querySelector('.sw'); zv[k] = row.querySelector('.zval'); zs[k] = row.querySelector('.zsub');
+  const sp = row.querySelector('svg');
+  svg('line', { x1: 4, x2: SPW - 4, y1: spy(0), y2: spy(0), stroke: C.grid }, sp);
+  svg('path', { d: SE.map((s, n) => (n ? 'L' : 'M') + spx(n).toFixed(1) + ',' + spy(s[k]).toFixed(1)).join(''),
+                fill: 'none', stroke: C.dim, 'stroke-width': 2, 'stroke-linejoin': 'round' }, sp);
+  zd[k] = svg('circle', { r: 4, fill: M.INK, stroke: '#fff', 'stroke-width': 2 }, sp);
+});
+
+function render(pos) {
+  lastPos = pos;
+  const f = SE[Math.round(pos)];
+  $('season').textContent = f.label + (f.note ? ' · ' + f.note : '');
+  KEYS.forEach(k => {
+    const v = seriesAt(SE, k, pos), pps = seriesAt(SE, k + 'Pps', pos);
+    zv[k].textContent = v.toFixed(1) + '%';
+    zs[k].textContent = pps.toFixed(2) + ' points a shot · ' + signed(v - first[k], 1) + ' points of share since ' + first.label;
+    zw[k].style.background = M.color(pps);
+    zd[k].setAttribute('cx', spx(pos)); zd[k].setAttribute('cy', spy(v));
+  });
+  let beat = BEATS[0];
+  for (let n = 0; n <= Math.floor(pos + 1e-6); n++) if (BEATS[n]) beat = BEATS[n];
+  const playing = !!player && player.playing();
+  $('note').textContent = beat + (pos === 0 && !playing ? ' Press Play to watch the shots move.' : '');
+  guide.update(pos, playing);
+  draw(pos);
+}
+
+// ---- The two switches.
+$('flat').addEventListener('click', () => {
+  const on = !$('flat').classList.contains('on');
+  setFlat(on); M.viewTo(on ? M.FLAT : M.HOME);
+});
+$('arcs').addEventListener('click', () => {
+  M.arcsOn = !M.arcsOn;
+  $('arcs').classList.toggle('on', M.arcsOn); $('arcs').setAttribute('aria-pressed', M.arcsOn);
+  M.redraw();
+});
+
+// ---- The numbers as a table, for anyone who would rather read than watch.
+$('table').innerHTML = '<tr><th>Season</th>' + KEYS.map(k => '<th>' + NAME[k] + '<br>share</th><th>points<br>a shot</th>').join('')
+  + '<th>Shots<br>a game</th></tr>' + SE.map(s => '<tr><td>' + s.label + '</td>' + KEYS.map(k => '<td>' + s[k].toFixed(1)
+  + '%</td><td>' + s[k + 'Pps'].toFixed(2) + '</td>').join('') + '<td>' + (s.fga / s.games).toFixed(1) + '</td></tr>').join('');
+
+player = makePlayer({
+  count: COUNT, button: $('play'), slider: $('slider'), stepMs: 2400, render,
+  pauseAt: n => Math.max(BEATS[n] ? 2600 : 0, guide.hold(n)), holdAtStart: () => guide.hold(0),
+});
+window.addEventListener('resize', () => { M.resize(); draw(lastPos); });
+</script>
