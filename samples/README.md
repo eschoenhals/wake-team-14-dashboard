@@ -63,7 +63,7 @@ flies to the hoop. Drag the court to turn it; "Top view" lays it flat.
 
 It reads a different source from the other samples: the NBA platform database,
 a local file that is opened read-only. The page never touches that file. It loads
-`data/shot_mountain.json` (about 150 KB), which is rebuilt with
+`data/shot_mountain.json` (about 270 KB), which is rebuilt with
 
     python -m samples.build_shot_mountain
 
@@ -86,6 +86,28 @@ Things to know before quoting it:
   2.7% of shots). They land in the cut-off column, so they do not move the picture.
 - The figures are new and not in `spec.md`; they need the Spec Lead's OK and a
   reconciliation test before going further.
+
+Three buttons choose the games: **Regular season**, **Playoffs**, and
+**Difference** (the playoffs' column minus the regular season's: a column where
+the playoffs have more shots a game from a spot, a pit where fewer).
+
+- The playoffs of the same sixteen seasons: 79 to 89 games and about 14,000
+  shots each, 223,552 in all. Their 112 season-zone totals equal the database's
+  summary too, and the build stops if they do not.
+- A playoff season is about one fourteenth of a regular season's shots, so the
+  Playoffs columns are smoothed once (each spot keeps half of its shots and
+  shares the rest with the spots around it). Difference smooths the regular
+  season the same way before subtracting. The Regular season view is as before,
+  not smoothed. The hover box gives the real counts.
+- In Difference, a difference under 0.4 feet of column is left flat: one
+  playoffs' chance alone moves a column by about 0.2 feet. The 0.2 is an
+  estimate from the shot counts, not a tested figure.
+- The playoffs differ from the regular season far less than the seasons differ
+  from each other. In 2025-26 the mid-range is 11.6% of playoff shots against
+  10.0%, and threes 40.4% against 41.5%; in 2014-15 threes were 30.2% against
+  26.8%. The side panel puts the two side by side in every season.
+- Playoff color is points per shot at the spot, pulled towards the regular
+  season's figure there with the weight of 25 shots.
 
 ## Sample 9: one player's shot mountain (not in the spec)
 
@@ -182,6 +204,74 @@ Things to know before quoting it:
   that spot with the weight of 25 shots.
 - The headline and the sentence under the zones are written from the numbers:
   the zone furthest above the league, and the one furthest below.
+
+## Sample 11: the race for the highest career totals (not in the spec)
+
+Twenty bars, one for each of the twenty players with the highest career total
+at the season shown. Play adds the seasons one after another from 1996-97: the
+bars grow, and change places when one player passes another. Four buttons choose
+the total: points, assists, rebounds or three-pointers made.
+
+Unlike the other samples, it opens on threes and starts playing by itself from
+1996-97, at Ming's request; a viewer who asks for reduced motion still gets the
+finished frame.
+
+It loads `data/stat_race.json` (about 43 KB), rebuilt with
+`python -m samples.build_stat_race`. The build reads the database and one
+reference file, `data/career_reference.csv`.
+
+Where a career total comes from:
+
+- The database starts at 1996-97, so it cannot give a career total for anyone
+  who played earlier. `data/career_reference.csv` holds public lists of career
+  leaders (regular season, NBA only), read on 5 December 2026: Wikipedia's
+  first 50 for points, assists and rebounds, and Basketball-Reference's first
+  250 for three-pointers made (plus four players looked up one by one, see
+  below).
+- **A retired player who is in the database** gets a starting figure: the
+  career total on the list minus the seasons in the database. Karl Malone
+  36,928 points on the list, 13,585 in the database, so 23,343 before 1996-97.
+- **A player who retired before 1996-97** is not in the database. The bar
+  stands at the final career total throughout, in gray (Kareem Abdul-Jabbar
+  38,387 points, Wilt Chamberlain 23,924 rebounds).
+- **A player still active** started after 1996-97, so the whole career is in
+  the database and nothing is added. The lists already count games of 2026-27,
+  which the database does not have; they are not used for these players.
+- **A player in the database who is on no list** is counted from the database
+  if the first season on file is after 1996-97. If it is 1996-97 itself, what
+  came before is unknown and the player is left out.
+
+Things to know before quoting it:
+
+- Regular season only; playoff games are not added. The last season is 2025-26.
+- The two sources agree where they can be compared: every retired player on a
+  list who started after 1996-97 has exactly the database's total (11 for
+  points, 10 for assists, 8 for rebounds, 104 for threes). The build stops if
+  one of them does not, if a starting figure is negative, or if a running total
+  differs from the database's season table (`marts.player_season`).
+- **Is anyone missing from the twenty?** A player left out has a career total
+  below the smallest on the list (20,407 points, 5,695 assists, 9,513 rebounds,
+  865 threes). In every season the twentieth bar is above that figure, so nobody
+  left out belongs there, with one exception: threes in 1996-97, where places
+  17 to 20 are below 865. Twelve players who could belong there were looked up
+  one by one on Basketball-Reference; one did (Byron Scott, 775, twentieth) and
+  four are in the reference file. Those twelve were chosen by judgement, not
+  from a complete list, so the last four places of that one season are checked
+  but not guaranteed. The caption says so.
+- The career totals before 1996-97 are worked out, not measured, and rest on
+  the public lists. They are new figures, not in `spec.md`.
+- Between two season ends the bars grow at an even pace. The order in the middle
+  of a season is therefore drawn, not measured; the order at each season's end
+  is exact.
+- A bar is blue in a season its player played and gray in one he did not
+  (retired, or out for the whole season). Gray bars stop growing, which is how
+  an active player passes a retired one.
+- The scale grows with the leader, so the first bar always reaches the same
+  place and the grid lines move instead.
+- After 1996-97 the leaders were Kareem Abdul-Jabbar (38,387 points), John
+  Stockton (12,170 assists), Wilt Chamberlain (23,924 rebounds) and Dale Ellis
+  (1,461 threes). After 2025-26: LeBron James 43,440 points, John Stockton
+  15,806 assists, Wilt Chamberlain 23,924 rebounds, Stephen Curry 4,248 threes.
 
 Samples 8, 9 and 10 share one drawing helper, `anim/mountain3d.js`. A sample asks for
 it with a first line `<!-- needs: mountain3d.js -->`; `page_builder.py` puts the

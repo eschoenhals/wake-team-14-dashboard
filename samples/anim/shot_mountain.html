@@ -1,6 +1,6 @@
 <!-- needs: mountain3d.js -->
 <div class="wrap" id="wrap">
-  <p class="headline">The mid-range hills sank, and a ridge rose along the arc</p>
+  <p class="headline" id="head"></p>
   <p class="caption" id="cap"></p>
   <div class="grid">
     <div>
@@ -10,14 +10,14 @@
           <div class="ramp"></div>
           <div class="ticks"><span>0.7</span><span>1.0</span><span>1.3</span></div>
         </div>
-        <div id="hnote"></div>
+        <div style="max-width: 400px" id="hnote"></div>
         <div class="key">Arcs: <i></i>made <i class="miss"></i>missed</div>
       </div>
       <p class="small" id="arcnote"></p>
     </div>
     <div>
       <div class="season" id="season"></div>
-      <p class="zhead">Share of all shots</p>
+      <p class="zhead" id="zhead"></p>
       <div id="zones"></div>
       <p class="note" id="note"></p>
     </div>
@@ -25,6 +25,9 @@
   <div class="controls">
     <button id="play">Play</button>
     <input type="range" id="slider" aria-label="Season">
+    <span class="seg" role="group" aria-label="Which games">
+      <button id="v-regular" class="ghost on" aria-pressed="true">Regular season</button><button id="v-playoffs" class="ghost" aria-pressed="false">Playoffs</button><button id="v-diff" class="ghost" aria-pressed="false">Difference</button>
+    </span>
     <button id="arcs" class="ghost on" aria-pressed="true">Shot arcs</button>
     <button id="flat" class="ghost" aria-pressed="false">Top view</button>
   </div>
@@ -34,33 +37,67 @@
 <script>
 const S = DATA.shots, SE = S.seasons, HX = S.hexes, NH = HX.length, KEYS = S.zones;
 const NAME = { rim: 'At the rim', paint: 'Rest of the paint', mid: 'Mid-range', three: 'Threes' };
+const COME = { rim: 'at the rim', paint: 'from the rest of the paint', mid: 'from mid-range', three: 'from three' };
 const SHRINK = 40;      // a spot with few shots is pulled towards 1.0 point, so thin evidence stays gray
+const PRIOR = 25;       // a playoff spot's color is pulled towards the regular season's there, with the weight of 25 shots
 const MINATT = 0.004;   // spots with fewer shots a game than this (about five a season) stay flat
 const ROOT = 6.7;       // column height in feet = ROOT x the square root of shots a game
 const CAP = 13;         // the few columns right under the hoop are cut off here
+const DIFFDEAD = 0.4;   // in the Difference view a difference smaller than this many feet is left flat: one
+                        // playoffs' chance alone moves a column by about 0.2 feet
 const COUNT = SE.length, first = SE[0], last = SE[COUNT - 1];
 
-SE.forEach(s => {
+// ---- The playoffs are about 14,000 shots a season, against 200,000. Their columns are smoothed once (each spot
+// keeps half of its shots and shares the rest among the spots around it); so are the regular season's columns
+// that the Difference view takes them from. The Regular season view is not smoothed.
+const NB = HX.map(() => []);
+for (let a = 0; a < NH; a++) for (let b = a + 1; b < NH; b++) {
+  if (Math.hypot(HX[a][0] - HX[b][0], HX[a][1] - HX[b][1]) < S.r * 1.8) { NB[a].push(b); NB[b].push(a); }
+}
+function smooth(v) {
+  const out = new Float32Array(NH);
+  for (let h = 0; h < NH; h++) {
+    if (!v[h]) continue;
+    out[h] += v[h] / 2;
+    for (const n of NB[h]) out[n] += v[h] / 2 / NB[h].length;
+  }
+  return out;
+}
+const around = (v, h) => NB[h].reduce((n, b) => n + v[b], v[h]);   // a spot and its neighbours, unsmoothed
+const tall = (shots, games) => (shots / games >= MINATT ? ROOT * Math.sqrt(shots / games) : 0);
+
+function prep(s) {
   s.att = s.a.map(v => v / s.games);
+  s.h = s.a.map(v => tall(v, s.games));                       // as counted
+  const sa = smooth(s.a);
+  s.hs = Array.from(sa, v => tall(v, s.games));               // smoothed
+  KEYS.forEach(k => { const z = s.zones[k]; s[k] = z.a / s.fga * 100; s[k + 'Pps'] = z.p / z.a; });
+  return sa;
+}
+SE.forEach(s => {
+  prep(s);
   s.val = s.a.map((v, h) => (s.p[h] + SHRINK) / (v + SHRINK));
-  KEYS.forEach(k => {
-    const z = s.zones[k];
-    s[k] = z.a / s.fga * 100; s[k + 'Pps'] = z.p / z.a;
-  });
+  const po = s.po, sa = prep(po), sp = smooth(po.p);
+  po.label = s.label;
+  po.val = Array.from(sa, (v, h) => (sp[h] + PRIOR * s.val[h]) / (v + PRIOR));
+  KEYS.forEach(k => { po[k + 'R'] = s[k]; po[k + 'RPps'] = s[k + 'Pps']; });
 });
+const PO = SE.map(s => s.po);
 const tallest = ROOT * Math.sqrt(Math.max(...SE.map(s => Math.max(...s.att)))) / CAP;
-const allShots = SE.reduce((n, s) => n + s.fga, 0);
+const allShots = SE.reduce((n, s) => n + s.fga, 0), allPlayoff = PO.reduce((n, s) => n + s.fga, 0);
 const idx = s => SE.findIndex(f => f.season === s.season);
 
-$('cap').textContent = 'Every field-goal attempt of the regular seasons ' + first.label + ' to ' + last.label + ' ('
-  + (allShots / 1e6).toFixed(2) + ' million), standing where it was taken · both teams together · drag the court to turn it';
 $('arcnote').textContent = 'Each season flies one game’s worth of real shots (' + first.arcs.length + ' to ' + last.arcs.length
   + '), drawn at random with every zone and result at its true share. Where each arc starts is real; '
   + 'how high it flies is drawn for illustration, because the database records the spot of a shot, not its flight.';
-$('hnote').innerHTML = 'Column height: shots a game from that spot (square-root scale).<br>The few columns right under '
-  + 'the hoop are cut off (white ring);<br>the tallest would stand ' + tallest.toFixed(1) + ' times as high.';
+$('hnote').innerHTML = 'Column height: shots a game from that spot (square-root scale). The few columns right under '
+  + 'the hoop are cut off (white ring); the tallest would stand ' + tallest.toFixed(1) + ' times as high.<br>'
+  + '<b>Playoffs</b> are about ' + commas(Math.round(allPlayoff / COUNT / 1000) * 1000) + ' shots a season, against '
+  + commas(Math.round(allShots / COUNT / 1000) * 1000) + ', so their columns are smoothed with the spots around them.<br>'
+  + '<b>Difference</b> is the playoffs’ column minus the regular season’s, both smoothed: a column where the playoffs '
+  + 'have more shots a game, a pit in the floor where fewer. Small differences are left flat.';
 
-// ---- Milestones: the note under the zones keeps the latest one passed. Play runs through without stopping.
+// ---- Regular season: milestones. The note under the zones keeps the latest one passed. Play runs through without stopping.
 const cross = SE.find(r => r.three > r.mid);
 const BEATS = {};
 BEATS[0] = first.label + ': ' + first.mid.toFixed(0) + '% of shots are mid-range jumpers worth ' + first.midPps.toFixed(2)
@@ -73,20 +110,48 @@ BEATS[COUNT - 1] = last.label + ': the mid-range is down to ' + last.mid.toFixed
   + '%. A mid-range shot is still worth ' + last.midPps.toFixed(2) + ' points; a three, ' + last.threePps.toFixed(2)
   + '; a shot at the rim, ' + last.rimPps.toFixed(2) + '.';
 
+// ---- Playoffs: where they differ most from the same season's regular season, the zone most over and most under.
+function gaps(po) {
+  const g = KEYS.map(k => ({ k, d: po[k] - po[k + 'R'] })).sort((x, y) => y.d - x.d);
+  return { over: g[0].k, under: g[3].k };
+}
+function sentence(po) {
+  const g = gaps(po);
+  return po.label + ' playoffs: ' + po[g.over].toFixed(1) + '% of shots come ' + COME[g.over] + ', against '
+    + po[g.over + 'R'].toFixed(1) + '% in the regular season; ' + po[g.under].toFixed(1) + '% come ' + COME[g.under]
+    + ', against ' + po[g.under + 'R'].toFixed(1) + '%.';
+}
+
+// ---- What is on screen. A column's height is r x the regular season's column as counted, + rs x the same
+// smoothed, + p x the playoffs' smoothed; c moves the color and the arcs from regular season to playoffs.
+const VIEWS = { regular: { r: 1, rs: 0, p: 0, c: 0 }, playoffs: { r: 0, rs: 0, p: 1, c: 1 }, diff: { r: 0, rs: -1, p: 1, c: 1 } };
+const view = Object.assign({}, VIEWS.regular);
+let now = 'regular', lastPos = COUNT - 1, viewToken = null, player = null;
+
 // ---- The court.
-let lastPos = COUNT - 1;
 function spotTip(h) {
-  const f = SE[Math.round(lastPos)], a = f.a[h], zone = KEYS[HX[h][2]];
+  const f = SE[Math.round(lastPos)], zone = KEYS[HX[h][2]];
   const where = '<b>' + NAME[zone] + '</b> · ' + Math.round(Math.hypot(HX[h][0], HX[h][1])) + ' ft from the hoop<br>';
-  if (!a) return where + f.label + ': no shots from this spot';
-  const full = ROOT * Math.sqrt(a / f.games) / CAP;
-  return where + f.label + ': ' + (a / f.games).toFixed(2) + ' shots a game (' + commas(a) + ' in the season)<br>'
-    + (f.m[h] / a * 100).toFixed(1) + '% made · ' + (f.p[h] / a).toFixed(2) + ' points a shot<br>'
-    + first.label + ': ' + first.att[h].toFixed(2) + ' shots a game'
-    + (full > 1 ? '<br>Column cut off: it would stand ' + full.toFixed(1) + ' times as tall' : '');
+  if (now === 'regular') {
+    const a = f.a[h];
+    if (!a) return where + f.label + ': no shots from this spot';
+    const full = ROOT * Math.sqrt(a / f.games) / CAP;
+    return where + f.label + ': ' + (a / f.games).toFixed(2) + ' shots a game (' + commas(a) + ' in the season)<br>'
+      + (f.m[h] / a * 100).toFixed(1) + '% made · ' + (f.p[h] / a).toFixed(2) + ' points a shot<br>'
+      + first.label + ': ' + first.att[h].toFixed(2) + ' shots a game'
+      + (full > 1 ? '<br>Column cut off: it would stand ' + full.toFixed(1) + ' times as tall' : '');
+  }
+  const po = f.po, a = po.a[h], near = around(po.a, h), nearR = around(f.a, h);
+  return where + f.label + ' playoffs: ' + (a ? (a / po.games).toFixed(2) + ' shots a game (' + commas(a) + ' in '
+      + po.games + ' games)' : 'no shots from this exact spot')
+    + '<br>With the ' + NB[h].length + ' spots around it: ' + (near / po.games).toFixed(2) + ' shots a game ('
+    + commas(near) + '), which is what the column is smoothed from'
+    + '<br>Regular season: ' + (f.a[h] / f.games).toFixed(2) + ' a game from this spot, '
+    + (nearR / f.games).toFixed(2) + ' with the spots around it'
+    + (a ? '<br>' + (po.m[h] / a * 100).toFixed(0) + '% made · ' + (po.p[h] / a).toFixed(2) + ' points a shot'
+      + (f.a[h] ? ' (regular season ' + (f.p[h] / f.a[h]).toFixed(2) + ')' : '') : '');
 }
 function setFlat(on) { $('flat').classList.toggle('on', on); $('flat').setAttribute('aria-pressed', on); }
-let player = null;
 const M = makeMountain({
   canvas: $('scene'), hexes: HX, radius: S.r, cap: CAP,
   labels: [['Threes', 0, 27.5, 3], ['Mid-range', 11, 13, 3], ['Rim', 0, -0.4, CAP + 4.8]],
@@ -94,19 +159,26 @@ const M = makeMountain({
 });
 function draw(pos) {
   const i = clamp(Math.floor(pos + 1e-9), 0, COUNT - 1), j = Math.min(i + 1, COUNT - 1), t = pos - i;
-  const A = SE[i], B = SE[j];
+  const A = SE[i], B = SE[j], dead = DIFFDEAD * clamp(-view.rs, 0, 1);
   for (let h = 0; h < NH; h++) {
-    const att = lerp(A.att[h], B.att[h], t), full = att >= MINATT ? ROOT * Math.sqrt(att) : 0;
-    M.hgt[h] = Math.min(full, CAP); M.cut[h] = full > CAP ? 1 : 0;
-    M.val[h] = lerp(A.val[h], B.val[h], t);
+    let full = view.r * lerp(A.h[h], B.h[h], t) + view.rs * lerp(A.hs[h], B.hs[h], t) + view.p * lerp(A.po.hs[h], B.po.hs[h], t);
+    if (Math.abs(full) < dead) full = 0;
+    M.hgt[h] = clamp(full, -CAP, CAP); M.cut[h] = Math.abs(full) > CAP ? 1 : 0;
+    M.val[h] = lerp(lerp(A.val[h], B.val[h], t), lerp(A.po.val[h], B.po.val[h], t), view.c);
   }
-  M.draw({ sway: Math.sin(2 * Math.PI * pos / (COUNT - 1)), from: A.arcs, to: B.arcs, t });
+  const po = view.c >= 0.5;
+  M.draw({
+    sway: Math.sin(2 * Math.PI * pos / (COUNT - 1)),
+    from: po ? A.po.arcs : A.arcs, to: po ? B.po.arcs : B.arcs, t,
+    arcs: Math.abs(2 * view.c - 1),                         // the regular season's arcs fade out as the playoffs' fade in
+  });
 }
 
 // ---- The side panel: four zones, each with its share of shots and a small line of every season.
-const zones = $('zones'), zv = {}, zs = {}, zw = {}, zd = {};
+const zones = $('zones'), zv = {}, zs = {}, zw = {}, zd = {}, zp = {}, zg = {};
 const SPW = 104, SPH = 30, SPMAX = 45;
 const spx = p => 4 + p / (COUNT - 1) * (SPW - 8), spy = v => SPH - 3 - v / SPMAX * (SPH - 6);
+const path = (rows, key) => rows.map((s, n) => (n ? 'L' : 'M') + spx(n).toFixed(1) + ',' + spy(s[key]).toFixed(1)).join('');
 KEYS.forEach(k => {
   const row = document.createElement('div');
   row.className = 'zrow';
@@ -116,30 +188,63 @@ KEYS.forEach(k => {
   zw[k] = row.querySelector('.sw'); zv[k] = row.querySelector('.zval'); zs[k] = row.querySelector('.zsub');
   const sp = row.querySelector('svg');
   svg('line', { x1: 4, x2: SPW - 4, y1: spy(0), y2: spy(0), stroke: C.grid }, sp);
-  svg('path', { d: SE.map((s, n) => (n ? 'L' : 'M') + spx(n).toFixed(1) + ',' + spy(s[k]).toFixed(1)).join(''),
-                fill: 'none', stroke: C.dim, 'stroke-width': 2, 'stroke-linejoin': 'round' }, sp);
+  zg[k] = svg('path', { d: path(SE, k), fill: 'none', stroke: C.neutral, 'stroke-width': 2, 'stroke-linejoin': 'round' }, sp);
+  zp[k] = svg('path', { fill: 'none', 'stroke-width': 2, 'stroke-linejoin': 'round' }, sp);
   zd[k] = svg('circle', { r: 4, fill: M.INK, stroke: '#fff', 'stroke-width': 2 }, sp);
 });
 
 function render(pos) {
   lastPos = pos;
-  const f = SE[Math.round(pos)];
-  $('season').textContent = f.label + (f.note ? ' · ' + f.note : '');
+  const f = SE[Math.round(pos)], regular = now === 'regular', rows = regular ? SE : PO;
+  $('season').textContent = regular ? f.label + (f.note ? ' · ' + f.note : '')
+    : f.label + ' playoffs · ' + f.po.games + ' games · ' + commas(f.po.fga) + ' shots';
   KEYS.forEach(k => {
-    const v = seriesAt(SE, k, pos), pps = seriesAt(SE, k + 'Pps', pos);
+    const v = seriesAt(rows, k, pos), pps = seriesAt(rows, k + 'Pps', pos);
     zv[k].textContent = v.toFixed(1) + '%';
-    zs[k].textContent = pps.toFixed(2) + ' points a shot · ' + signed(v - first[k], 1) + ' points of share since ' + first.label;
+    zs[k].textContent = regular
+      ? pps.toFixed(2) + ' points a shot · ' + signed(v - first[k], 1) + ' points of share since ' + first.label
+      : 'regular season ' + seriesAt(PO, k + 'R', pos).toFixed(1) + '% · ' + pps.toFixed(2) + ' points a shot (regular season '
+        + seriesAt(PO, k + 'RPps', pos).toFixed(2) + ')';
     zw[k].style.background = M.color(pps);
     zd[k].setAttribute('cx', spx(pos)); zd[k].setAttribute('cy', spy(v));
   });
-  let beat = BEATS[0];
-  for (let n = 0; n <= Math.floor(pos + 1e-6); n++) if (BEATS[n]) beat = BEATS[n];
   const playing = !!player && player.playing();
-  $('note').textContent = beat + (pos === 0 && !playing ? ' Press Play to watch the shots move.' : '');
+  if (regular) {
+    let beat = BEATS[0];
+    for (let n = 0; n <= Math.floor(pos + 1e-6); n++) if (BEATS[n]) beat = BEATS[n];
+    $('note').textContent = beat + (pos === 0 && !playing ? ' Press Play to watch the shots move.' : '');
+  } else $('note').textContent = sentence(f.po);
   draw(pos);
 }
 
-// ---- The two switches.
+// ---- The switches. Changing between regular season, playoffs and their difference moves the columns across.
+function show(name) {
+  now = name;
+  const regular = now === 'regular';
+  Object.keys(VIEWS).forEach(k => { $('v-' + k).classList.toggle('on', k === now); $('v-' + k).setAttribute('aria-pressed', k === now); });
+  const g = gaps(last.po);
+  $('head').textContent = regular ? 'The mid-range hills sank, and a ridge rose along the arc'
+    : 'Playoffs ' + last.label + ': ' + last.po[g.over].toFixed(1) + '% of shots ' + COME[g.over] + ', against '
+      + last.po[g.over + 'R'].toFixed(1) + '% in the regular season';
+  $('cap').textContent = (regular
+    ? 'Every field-goal attempt of the regular seasons ' + first.label + ' to ' + last.label + ' (' + (allShots / 1e6).toFixed(2) + ' million)'
+    : 'Every field-goal attempt of the playoffs of ' + first.label + ' to ' + last.label + ' (' + commas(allPlayoff) + ')')
+    + ', standing where it was taken · both teams together · drag the court to turn it';
+  $('zhead').textContent = regular ? 'Share of all shots' : 'Share of playoff shots · gray line and figures: the regular season';
+  KEYS.forEach(k => {
+    zp[k].setAttribute('d', path(regular ? SE : PO, k));
+    zp[k].setAttribute('stroke', regular ? C.dim : M.INK);
+    zg[k].style.display = regular ? 'none' : '';
+  });
+  if (viewToken) viewToken.dead = true;
+  const my = viewToken = { dead: false }, from = Object.assign({}, view), to = VIEWS[now];
+  render(lastPos);
+  tween(900, e => {
+    Object.keys(to).forEach(k => { view[k] = lerp(from[k], to[k], e); });
+    draw(lastPos);
+  }, my);
+}
+Object.keys(VIEWS).forEach(k => $('v-' + k).addEventListener('click', () => show(k)));
 $('flat').addEventListener('click', () => {
   const on = !$('flat').classList.contains('on');
   setFlat(on); M.viewTo(on ? M.FLAT : M.HOME);
@@ -151,12 +256,14 @@ $('arcs').addEventListener('click', () => {
 });
 
 // ---- The numbers as a table, for anyone who would rather read than watch.
-$('table').innerHTML = '<tr><th>Season</th>' + KEYS.map(k => '<th>' + NAME[k] + '<br>share</th><th>points<br>a shot</th>').join('')
-  + '<th>Shots<br>a game</th></tr>' + SE.map(s => '<tr><td>' + s.label + '</td>' + KEYS.map(k => '<td>' + s[k].toFixed(1)
-  + '%</td><td>' + s[k + 'Pps'].toFixed(2) + '</td>').join('') + '<td>' + (s.fga / s.games).toFixed(1) + '</td></tr>').join('');
+$('table').innerHTML = '<tr><th>Season</th>'
+  + KEYS.map(k => '<th>' + NAME[k] + '<br>share</th><th>in the<br>playoffs</th><th>points<br>a shot</th>').join('')
+  + '<th>Shots<br>a game</th><th>in the<br>playoffs</th></tr>'
+  + SE.map(s => '<tr><td>' + s.label + '</td>' + KEYS.map(k => '<td>' + s[k].toFixed(1) + '%</td><td>' + s.po[k].toFixed(1)
+    + '%</td><td>' + s[k + 'Pps'].toFixed(2) + '</td>').join('') + '<td>' + (s.fga / s.games).toFixed(1) + '</td><td>'
+    + (s.po.fga / s.po.games).toFixed(1) + '</td></tr>').join('');
 
-player = makePlayer({
-  count: COUNT, button: $('play'), slider: $('slider'), stepMs: 2400, render,
-});
+player = makePlayer({ count: COUNT, button: $('play'), slider: $('slider'), stepMs: 2400, render });
+show('regular');
 window.addEventListener('resize', () => { M.resize(); draw(lastPos); });
 </script>

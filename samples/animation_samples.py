@@ -1,4 +1,4 @@
-"""Animation samples: ten ideas for making the dashboard move.
+"""Animation samples: eleven ideas for making the dashboard move.
 
 Experiments on the `ming-dashboard-samples` branch, not part of the build.
 Run from the project folder:
@@ -88,11 +88,18 @@ SAMPLES = {
         "the share of shots is above the league's and a pit sinks where it is below. Play runs the seasons.",
         "A team screen the spec does not have yet (needs the Spec Lead's OK)",
     ),
+    "11. Race: the twenty highest career totals": (
+        "stat_race.html", ("race",), 880,
+        "Time. Twenty bars grow season by season from 1996-97 and change places as one player passes another: career "
+        "points, assists, rebounds or threes. A bar is gray in a season its player did not play.",
+        "A player screen the spec does not have yet (needs the Spec Lead's OK)",
+    ),
 }
 
-# Samples 8, 9 and 10 read small files built from the NBA platform database (python -m samples.build_shot_mountain,
-# then samples.build_player_mountain and samples.build_team_mountain), not the team's database.
+# Samples 8 to 11 read small files built from the NBA platform database (python -m samples.build_shot_mountain,
+# then samples.build_player_mountain, samples.build_team_mountain and samples.build_stat_race), not the team's database.
 SHOT_FILE = Path(__file__).parent / "data" / "shot_mountain.json"
+RACE_FILE = Path(__file__).parent / "data" / "stat_race.json"     # sample 11's running totals
 GRID_FILE = Path(__file__).parent / "data" / "player_grid.json"   # sample 9's larger spots, with the league in them
 
 st.set_page_config(page_title="Animation samples", layout="wide")
@@ -104,6 +111,7 @@ def load() -> dict:
     data = sd.everything(db.get_engine())
     data["shots"] = json.loads(SHOT_FILE.read_text(encoding="utf-8"))
     data["grid"] = json.loads(GRID_FILE.read_text(encoding="utf-8"))
+    data["race"] = json.loads(RACE_FILE.read_text(encoding="utf-8"))
     return data
 
 
