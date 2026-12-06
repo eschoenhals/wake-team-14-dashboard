@@ -273,6 +273,147 @@ Things to know before quoting it:
   (1,461 threes). After 2025-26: LeBron James 43,440 points, John Stockton
   15,806 assists, Wilt Chamberlain 23,924 rebounds, Stephen Curry 4,248 threes.
 
+## Sample 12: the race for team titles (not in the spec)
+
+One bar a franchise, up to thirty, ordered by its running total at the season
+shown. Play runs every season from 1946-47 to 2025-26: the bars grow, change
+places, and take the name the franchise played under that season (Philadelphia
+Warriors, then San Francisco, then Golden State). A bar is blue while its
+franchise plays and gray once it has folded (Charlotte is also gray in 2002-03
+and 2003-04, between its two teams); a "+1" beside the number marks the season
+it adds one. Three buttons choose the
+total: **Championships**, **Conference titles** (the two teams in each Finals:
+the East and West champions, or before 1970-71 the division playoff winners)
+and **Playoff appearances**. Like sample 11 it opens on its first button and
+plays by itself, except under reduced motion.
+
+### The team history table
+
+The sample is drawn from one table the team keeps itself,
+`data/team_season_history.csv`: one row for each franchise in each season it
+played (1,724 rows, 45 franchises, 80 seasons), with the name it played under,
+whether it made the playoffs, reached the Finals and won the title, and the
+source of each season. It is rebuilt, together with `data/team_race.json`, by
+
+    python -m samples.build_team_race
+
+Building needs the team's connection settings (for the course database) and the
+NBA platform database file; showing the sample needs neither. Neither database
+is written to.
+
+Where each season's playoffs come from:
+
+- **Course database** (Courtside Basketball): 67 seasons, from its playoff
+  games.
+- **NBA platform database**: 1999-2000, 2001-02 and 2005-06, which the course
+  database lacks, and 2023-24 to 2025-26, after it ends.
+- **Public lists**, for the seven seasons neither database has (1957-58,
+  1958-59, 1960-61, 1964-65, 1968-69, 1993-94, 1995-96): the champion and
+  runner-up from Wikipedia's list of NBA champions
+  (`data/finals_reference.csv`) and the playoff teams from each season's
+  Wikipedia bracket (`data/playoff_teams_reference.csv`).
+
+Who played in a season comes from its games. Six seasons have no regular-season
+games in the course database (1960-61, 1961-62, 1966-67, 1970-71, 1975-76,
+1976-77); for those, the teams come from the course database's franchise
+history, plus three franchise-seasons written into the build (it leaves out the
+Spurs, Wizards and Charlotte).
+
+Checks, each of which stops the build:
+
+- For every season taken from games, the Finals winner has four wins, and the
+  champion and runner-up equal Wikipedia's list (73 seasons).
+- Every franchise's totals equal Basketball-Reference's franchise index
+  (`data/team_titles_reference.csv`, ABA seasons removed): seasons played,
+  titles, conference titles since 1970-71 and playoff appearances. 180 totals,
+  all equal.
+
+Things to know before quoting it:
+
+- BAA and NBA only. The ABA titles of the Pacers (3) and the Nets (2) are not
+  counted, as the NBA does not count them.
+- Two playoff appearances come from a division tiebreaker game that the course
+  database records as a regular-season game: the Washington Capitols in 1947-48
+  and the New York Knicks in 1955-56. They are counted, as Basketball-Reference
+  counts them; the table says so in its source column.
+- The first Baltimore Bullets (champions in 1948) folded in November 1954 after
+  14 games, which the league struck from its records; the table keeps that
+  season, as Basketball-Reference does.
+- Play-in games do not count as playoff appearances.
+- Level totals: a franchise still playing stands above one that has stopped,
+  then whoever got there first. At the end of the championships race this
+  leaves the New Orleans Pelicans (no title) just outside the thirty bars.
+- After 2025-26: Boston Celtics 18 titles (level with the Lakers in 2019-20,
+  ahead again from 2023-24); Los Angeles Lakers 32 conference titles and 66
+  playoff appearances.
+
+## Sample 13: how big a lead is safe (not in the spec)
+
+A map of a game: minutes left across (tip-off on the left, the final buzzer on
+the right), the size of the lead upwards. Color is the share of leading teams
+that went on to win, in seven bands from 50% to 99%. A solid line marks the lead
+that is 90% safe in the season shown; a dashed line marks where it stood on
+average from 1996-97 to 2015-16. Play runs the thirty seasons and the line
+moves. Like samples 11 and 12 it plays by itself, except under reduced motion.
+
+Two buttons choose what the colors show:
+
+- **Curve**: the bands drawn from one number fitted to the season (below).
+- **Counted**: the games themselves. Each cell is the share of leaders who won
+  in that season, taken with the cells around it (lead within 1 point, time
+  within 1 minute), and left gray below 40 moments.
+
+The side shows the 90% safe lead at five moments of a game, and the halftime
+figure season by season with the band one season's games can pin down.
+
+It loads `data/lead_safety.json` (about 230 KB), rebuilt with
+`python -m samples.build_lead_safety` from the NBA platform database.
+
+What is counted:
+
+- Every regular-season game from 1996-97 to 2025-26 (35,546 games), looked at
+  once a minute from 47 minutes left in regulation to 1 minute left. The score
+  at that moment is the running score of the last play-by-play event at or
+  before it.
+- A moment with a leader is one observation: the lead, the minutes left, and
+  whether the leader won the game (overtime included). 1,584,284 of them;
+  86,378 tied moments are left out.
+
+The one number a season:
+
+- The share of leaders who win is taken to be the normal curve at
+  lead / (spread x square root of minutes left). The spread is how far the gap
+  between two teams typically moves in one minute: 2.39 points in 1996-97, 2.65
+  in 2025-26. A lead is 90% safe at 1.2816 x spread x square root of minutes
+  left.
+- It matches what was counted. Over all seasons, in each of the seven bands the
+  curve and the count are within 0.3 percentage points (for example 90-95%: the
+  curve says 92.5%, 92.8% of those leaders won). The build stops above 1 point.
+
+Things to know before quoting it:
+
+- **The finding**: the 90% safe lead at halftime averaged 15.2 points from
+  1996-97 to 2015-16 and 17.0 from 2016-17 to 2025-26. It went from 15.2 to
+  16.9 in one season and has stayed there.
+- **One season's figure is rough**: about 0.6 to 0.8 points either way at
+  halftime (from drawing each season's games again at random 300 times). The
+  ups and downs inside either period are within that; the step in 2016-17 is
+  about two and a half times it and has held for ten seasons. Quote the two
+  averages, not single seasons.
+- **It shows when, not why.** 2016-17 is also when three-point attempts and
+  scoring jumped, which fits, but nothing here tests the cause. The split at
+  2016-17 was chosen after looking at the figures.
+- The curve is the same for a home and a road leader, a strong and a weak one.
+  It is an average over every leader.
+- In the last minute who has the ball matters more than the curve allows; the
+  map stops at 1 minute left.
+- Leads above 30 points (1.2% of moments) are used in the fit but not drawn.
+- The build stops unless every game has all 47 moments, each season has as
+  many games as `core.games`, and every game's last running score equals its
+  final score (all 35,546 do).
+- New figures, not in `spec.md`: they need the Spec Lead's OK and a
+  reconciliation test before going further.
+
 Samples 8, 9 and 10 share one drawing helper, `anim/mountain3d.js`. A sample asks for
 it with a first line `<!-- needs: mountain3d.js -->`; `page_builder.py` puts the
 page together.

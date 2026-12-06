@@ -1,0 +1,240 @@
+<style>
+  .top { display: flex; align-items: baseline; gap: 14px; margin: 0 0 6px; flex-wrap: wrap; }
+  .top .season { font-size: 30px; font-weight: 700; line-height: 1.1; }
+  #race { position: relative; height: 604px; overflow: hidden; }
+  .tick { position: absolute; top: 0; bottom: 0; width: 1px; background: #ECEEF1; }
+  .tick span { position: absolute; top: 0; left: 5px; font-size: 11.5px; color: #8A929B; white-space: nowrap;
+               font-variant-numeric: tabular-nums; }
+  .rank { position: absolute; left: 0; width: 20px; height: 19px; line-height: 19px; text-align: right; color: #8A929B;
+          font-size: 11px; font-variant-numeric: tabular-nums; }
+  .row { position: absolute; left: 0; right: 0; top: 0; height: 19px; will-change: transform; }
+  .row .name { position: absolute; left: 26px; width: 196px; line-height: 19px; text-align: right; font-weight: 600;
+               font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row.gone .name { color: #8A929B; font-weight: 400; }
+  .row .bar { position: absolute; left: 230px; top: 2px; height: 15px; border-radius: 0 4px 4px 0; }
+  .row .val { position: absolute; top: 0; line-height: 19px; font-size: 12px; white-space: nowrap;
+              font-variant-numeric: tabular-nums; }
+  .row .val b { margin-left: 6px; font-weight: 600; color: #1F2933; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 20px; color: #6B7480; font-size: 13px; margin-top: 6px; }
+  .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .seg { display: inline-flex; }
+  .seg button { border-radius: 0; min-width: 0; padding: 6px 13px; margin-left: -1px; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; }
+  details { margin-top: 10px; color: #6B7480; font-size: 13.5px; }
+  table { border-collapse: collapse; margin-top: 6px; font-size: 13px; color: #1F2933; font-variant-numeric: tabular-nums; }
+  th, td { padding: 3px 10px; border-bottom: 1px solid #ECEEF1; text-align: left; }
+  td.n { text-align: right; }
+  #tip { position: fixed; display: none; background: #fff; border: 1px solid #DDE1E6; border-radius: 6px; padding: 6px 10px;
+         font-size: 13px; line-height: 1.45; box-shadow: 0 2px 8px rgba(31,41,51,.12); pointer-events: none; z-index: 5;
+         max-width: 340px; }
+</style>
+<div class="wrap">
+  <p class="headline" id="head"></p>
+  <p class="caption" id="cap"></p>
+  <div class="top"><span class="season" id="season"></span><span class="note" id="note"></span></div>
+  <div id="race" role="img" aria-label="One bar for each franchise that has played, up to thirty, ordered by its running total at the season shown. The bars grow season by season and change places as one franchise passes another."></div>
+  <div class="legend">
+    <span><i style="background:#1F5FA8"></i>Playing in the season shown</span>
+    <span><i style="background:#B4BAC1"></i>Not playing: folded (or Charlotte, 2002-03 and 2003-04)</span>
+    <span><b style="color:#1F2933">+1</b> added one in the season shown</span>
+  </div>
+  <div class="controls">
+    <button id="play">Play</button>
+    <input type="range" id="slider" aria-label="Season">
+    <span class="seg" role="group" aria-label="Which total">
+      <button id="s-champ" class="ghost">Championships</button><button id="s-conf" class="ghost">Conference titles</button><button id="s-playoffs" class="ghost">Playoff appearances</button>
+    </span>
+  </div>
+  <details><summary>Show the numbers</summary><table id="table"></table></details>
+  <div id="tip"></div>
+</div>
+<script>
+const R = DATA.team_race, SEASONS = R.seasons, COUNT = SEASONS.length;
+const STATS = {
+  champ: { unit: 'titles', one: 'title', head: 'won the most titles',
+           what: 'NBA championships (BAA 1946-47 to 1948-49)' },
+  conf: { unit: 'conference titles', one: 'conference title', head: 'won the most conference titles',
+          what: 'conference titles: the two teams in each Finals, the East and West champions (division playoff winners before 1970-71)' },
+  playoffs: { unit: 'playoff appearances', one: 'playoff appearance', head: 'made the playoffs the most often',
+              what: 'playoff appearances (play-in games do not count)' },
+};
+const N = 30;          // bars on screen at most
+const ROW = 19, TOP = 22, NAMEW = 230, VALW = 40;
+const SETTLE = 120;    // milliseconds: how quickly a bar moves towards its new place
+const race = $('race');
+let stat = 'champ', rows = [], lastPos = COUNT - 1, player = null, loop = null, lastTick = 0, W = race.clientWidth;
+
+// ---- What never moves: the rank numbers, and a pool of grid lines for the scale.
+const ticks = [];
+for (let n = 0; n < 9; n++) {
+  const t = document.createElement('div');
+  t.className = 'tick'; t.appendChild(document.createElement('span'));
+  race.appendChild(t); ticks.push(t);
+}
+const ranks = [];
+for (let n = 0; n < N; n++) {
+  const d = document.createElement('div');
+  d.className = 'rank'; d.textContent = n + 1; d.style.top = (TOP + n * ROW) + 'px';
+  race.appendChild(d); ranks.push(d);
+}
+
+// The name a franchise played under in a season (its last name once it stopped).
+function nameAt(p, s) { let n = p.names[0][1]; for (const [i, v] of p.names) if (i <= s) n = v; return n; }
+// The running total at a position between two season ends; null before the franchise's first season.
+function at(p, pos) {
+  const i = clamp(Math.floor(pos + 1e-9), 0, COUNT - 1), j = Math.min(i + 1, COUNT - 1);
+  if (pos - i < 1e-6) return p.v[i];                        // exactly at a season's end
+  if (p.v[j] === null) return null;
+  return lerp(p.v[i] === null ? 0 : p.v[i], p.v[j], pos - i);
+}
+// Level totals: a franchise still playing stands higher than one that has stopped, then whoever got there first.
+function reached(p) {
+  const r = [];
+  p.v.forEach((v, s) => r.push(s > 0 && v === p.v[s - 1] ? r[s - 1] : s));
+  return r;
+}
+const level = (a, b, s) => (b.p[s] === '1') - (a.p[s] === '1') || a.r[s] - b.r[s] || a.id - b.id;
+const ranked = (s, key) => R.stats[key].filter(p => p.v[s] !== null).sort((a, b) => b.v[s] - a.v[s] || level(a, b, s));
+Object.values(R.stats).forEach(list => list.forEach(p => { p.r = reached(p); }));
+
+// ---- One bar a franchise, for the total chosen.
+function build() {
+  rows.forEach(r => r.el.remove());
+  rows = R.stats[stat].map(p => {
+    const el = document.createElement('div');
+    el.className = 'row';
+    el.innerHTML = '<span class="name"></span><span class="bar"></span><span class="val"></span>';
+    race.appendChild(el);
+    const r = { p, el, name: el.querySelector('.name'), bar: el.querySelector('.bar'), val: el.querySelector('.val'),
+                y: null, to: N + 1, v: null, shown: '' };
+    el.addEventListener('pointermove', ev => showTip(ev, r));
+    el.addEventListener('pointerleave', hideTip);
+    return r;
+  });
+  const S = STATS[stat], top = ranked(COUNT - 1, stat), lead = top[0];
+  const tied = top.filter(p => p.v[COUNT - 1] === lead.v[COUNT - 1]);
+  $('head').textContent = tied.map(p => nameAt(p, COUNT - 1)).join(' and ') + ' have ' + S.head + ': '
+    + lead.v[COUNT - 1] + ' from ' + SEASONS[0] + ' to ' + SEASONS[COUNT - 1];
+  $('cap').textContent = 'Running totals of ' + S.what + ', every BAA and NBA season (not the ABA) · the thirty highest '
+    + 'at each moment; a franchise appears in its first season · playoffs from the course database (67 seasons), '
+    + 'the NBA platform database (6) and public lists (7), every franchise\'s totals checked against Basketball-Reference';
+  Object.keys(STATS).forEach(k => { $('s-' + k).classList.toggle('on', k === stat); $('s-' + k).setAttribute('aria-pressed', k === stat); });
+  leaders = SEASONS.map((_, s) => ranked(s, stat)[0]);
+  const champ = R.stats.champ, conf = R.stats.conf;
+  $('table').innerHTML = '<tr><th>Season</th><th>Champion</th><th>Runner-up</th><th>In front after it</th><th></th><th>From</th></tr>'
+    + SEASONS.map((label, s) => {
+      const won = champ.find(p => p.a[s] === '1'), lost = conf.find(p => p.a[s] === '1' && p.id !== won.id);
+      const first = ranked(s, stat)[0];
+      return '<tr><td>' + label + '</td><td>' + nameAt(won, s) + '</td><td>' + nameAt(lost, s) + '</td><td>'
+        + nameAt(first, s) + '</td><td class="n">' + first.v[s] + '</td><td>' + R.source[s] + '</td></tr>';
+    }).join('');
+}
+let leaders = [];
+
+// ---- The scale grows with the leader, so the first bar always reaches the same place. Whole numbers only.
+function axis(max, scale) {
+  const raw = Math.max(max, 1) / 5, pow = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = Math.max(1, [1, 2, 5, 10].find(m => m * pow >= raw) * pow);
+  ticks.forEach((t, n) => {
+    const v = n * step, on = v <= max * 1.02 + 1e-9;
+    t.style.display = on ? '' : 'none';
+    if (!on) return;
+    t.style.left = (NAMEW + v * scale).toFixed(1) + 'px';
+    t.firstChild.textContent = commas(v);
+  });
+}
+
+function render(pos) {
+  lastPos = pos;
+  const s = Math.min(COUNT - 1, Math.ceil(pos - 1e-9));       // the season being added
+  rows.forEach(r => { r.v = at(r.p, pos); });
+  const live = rows.filter(r => r.v !== null);
+  const order = live.sort((a, b) => b.v - a.v || level(a.p, b.p, s));
+  const max = Math.max(1, order[0].v), scale = Math.max(40, W - NAMEW - VALW) / max;
+  rows.forEach(r => { r.to = N + 1; });
+  order.forEach((r, n) => {
+    r.to = n;
+    if (n > N + 1 && (r.y === null || r.y > N)) return;        // far outside the thirty: nothing to draw
+    const w = Math.max(2, r.v * scale);
+    r.bar.style.width = w.toFixed(1) + 'px';
+    r.bar.style.background = r.p.p[s] === '1' ? C.accent : C.neutral;
+    r.val.style.left = (NAMEW + w + 6).toFixed(1) + 'px';
+    const shown = Math.round(r.v) + (r.p.a[s] === '1' ? '+' : '');
+    if (shown !== r.valShown) { r.val.innerHTML = Math.round(r.v) + (r.p.a[s] === '1' ? '<b>+1</b>' : ''); r.valShown = shown; }
+    const nm = nameAt(r.p, s);
+    if (nm !== r.shown) { r.name.textContent = nm; r.shown = nm; }
+    r.el.classList.toggle('gone', r.p.p[s] !== '1');
+  });
+  ranks.forEach((d, n) => { d.style.visibility = n < order.length ? 'visible' : 'hidden'; });
+  axis(max, scale);
+  $('season').textContent = SEASONS[s];
+  // Who is in front at the end of this season, and since when.
+  const front = leaders[s];
+  const tied = ranked(s, stat).filter(p => p.v[s] === front.v[s]);
+  let since = s;
+  while (since > 0 && leaders[since - 1] === front) since--;
+  const playing = !!player && player.playing();
+  $('note').textContent = (tied.length > 1
+      ? 'Level in front: ' + tied.slice(0, 3).map(p => nameAt(p, s)).join(', ') + (tied.length > 3 ? ' and ' + (tied.length - 3) + ' more' : '')
+      : 'In front: ' + nameAt(front, s) + (since < s ? ', since ' + SEASONS[since] : ''))
+    + (pos >= COUNT - 1 && !playing ? ' · Press Replay to watch from ' + SEASONS[0] + '.' : '');
+  if (!loop) { lastTick = performance.now(); loop = requestAnimationFrame(step); }
+}
+
+// ---- Each bar slides towards its place in the order; bars outside the thirty wait just below the frame.
+function place(snap) {
+  const now = performance.now(), k = snap || REDUCED ? 1 : 1 - Math.exp(-(now - lastTick) / SETTLE);
+  lastTick = now;
+  let moving = false;
+  rows.forEach(r => {
+    const to = Math.min(r.to, N + 1);
+    if (r.y === null || (snap && r.v === null)) r.y = to;
+    r.y += (to - r.y) * k;
+    if (Math.abs(to - r.y) < 0.003) r.y = to; else moving = true;
+    const hidden = r.y >= N || r.v === null;
+    r.el.style.visibility = hidden ? 'hidden' : 'visible';
+    if (hidden) return;
+    r.el.style.transform = 'translateY(' + (TOP + r.y * ROW).toFixed(1) + 'px)';
+    r.el.style.opacity = clamp(N - r.y, 0, 1).toFixed(2);
+  });
+  return moving;
+}
+function step() { loop = null; if (place(false)) loop = requestAnimationFrame(step); }
+
+// ---- The box that follows the pointer.
+function showTip(ev, r) {
+  const s = Math.min(COUNT - 1, Math.round(lastPos)), p = r.p, S = STATS[stat];
+  if (p.v[s] === null) return;
+  const nm = nameAt(p, s), first = p.p.indexOf('1'), last = p.p.lastIndexOf('1');
+  let html = '<b>' + nm + '</b>' + (p.today && p.today !== nm ? ' (today the ' + p.today + ')' : '') + '<br>'
+    + p.v[s] + ' ' + (p.v[s] === 1 ? S.one : S.unit) + ' by the end of ' + SEASONS[s] + '<br>';
+  if (p.p[s] !== '1') html += 'Did not play in ' + SEASONS[s] + (s > last ? ' (last season ' + SEASONS[last] + ')' : '') + '<br>';
+  else html += (p.a[s] === '1' ? '+1 in ' + SEASONS[s] : 'None in ' + SEASONS[s]) + '<br>';
+  if (stat !== 'playoffs') {
+    const when = [];
+    for (let i = 0; i <= s; i++) if (p.a[i] === '1') when.push(+SEASONS[i].slice(0, 4) + 1);
+    if (when.length) html += 'In: ' + when.join(', ') + '<br>';
+  } else {
+    let seasons = 0; for (let i = 0; i <= s; i++) if (p.p[i] === '1') seasons++;
+    html += 'In the playoffs in ' + p.v[s] + ' of its ' + seasons + ' seasons so far<br>';
+  }
+  html += '<span style="color:#8A929B">First season ' + SEASONS[first] + ' · ' + SEASONS[s] + ' playoffs from the ' + R.source[s] + '</span>';
+  const t = $('tip');
+  t.innerHTML = html; t.style.display = 'block';
+  t.style.left = Math.min(ev.clientX + 14, window.innerWidth - t.offsetWidth - 8) + 'px';
+  t.style.top = Math.max(8, ev.clientY - t.offsetHeight - 10) + 'px';
+}
+function hideTip() { $('tip').style.display = 'none'; }
+
+// ---- The switch between the three totals.
+function choose(key) { stat = key; build(); render(lastPos); place(true); }
+Object.keys(STATS).forEach(k => $('s-' + k).addEventListener('click', () => choose(k)));
+
+build();
+player = makePlayer({ count: COUNT, button: $('play'), slider: $('slider'), stepMs: 700, render });
+// Like sample 11, it starts playing on its own, from 1946-47 (reduced motion: the finished frame).
+if (!REDUCED) player.play();
+place(true);
+window.addEventListener('resize', () => { W = race.clientWidth; render(lastPos); place(true); });
+</script>

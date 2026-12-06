@@ -94,12 +94,27 @@ SAMPLES = {
         "points, assists, rebounds or threes. A bar is gray in a season its player did not play.",
         "A player screen the spec does not have yet (needs the Spec Lead's OK)",
     ),
+    "12. Race: team titles since 1946-47": (
+        "team_race.html", ("team_race",), 960,
+        "Time. One bar a franchise grows season by season from 1946-47: championships, conference titles or playoff "
+        "appearances. Blue: still playing; gray: folded; +1 in the season it adds one. From the team history table.",
+        "A team history screen the spec does not have yet (needs the Spec Lead's OK)",
+    ),
+    "13. How big a lead is safe": (
+        "lead_safety.html", ("lead",), 860,
+        "Time. A map of minutes left by size of lead, colored by the share of leaders who went on to win. As the "
+        "seasons play, the line of the 90% safe lead moves: it steps up in 2016-17.",
+        "A game-flow screen the spec does not have yet (needs the Spec Lead's OK)",
+    ),
 }
 
 # Samples 8 to 11 read small files built from the NBA platform database (python -m samples.build_shot_mountain,
 # then samples.build_player_mountain, samples.build_team_mountain and samples.build_stat_race), not the team's database.
 SHOT_FILE = Path(__file__).parent / "data" / "shot_mountain.json"
 RACE_FILE = Path(__file__).parent / "data" / "stat_race.json"     # sample 11's running totals
+# Sample 12 reads data/team_race.json, built by python -m samples.build_team_race from both databases.
+TEAM_RACE_FILE = Path(__file__).parent / "data" / "team_race.json"
+LEAD_FILE = Path(__file__).parent / "data" / "lead_safety.json"   # sample 13, python -m samples.build_lead_safety
 GRID_FILE = Path(__file__).parent / "data" / "player_grid.json"   # sample 9's larger spots, with the league in them
 
 st.set_page_config(page_title="Animation samples", layout="wide")
@@ -112,6 +127,8 @@ def load() -> dict:
     data["shots"] = json.loads(SHOT_FILE.read_text(encoding="utf-8"))
     data["grid"] = json.loads(GRID_FILE.read_text(encoding="utf-8"))
     data["race"] = json.loads(RACE_FILE.read_text(encoding="utf-8"))
+    data["team_race"] = json.loads(TEAM_RACE_FILE.read_text(encoding="utf-8"))
+    data["lead"] = json.loads(LEAD_FILE.read_text(encoding="utf-8"))
     return data
 
 

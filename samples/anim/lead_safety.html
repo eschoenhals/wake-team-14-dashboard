@@ -1,0 +1,255 @@
+<style>
+  .top { display: flex; align-items: baseline; gap: 14px; margin: 0 0 6px; flex-wrap: wrap; }
+  .top .season { font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .cols { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+  .map { flex: 1 1 560px; min-width: 320px; position: relative; }
+  #heat { display: block; width: 100%; height: 430px; cursor: crosshair; }
+  .side { flex: 0 0 300px; }
+  .side h3 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+  .side .sub { color: #6B7480; font-size: 12.5px; margin: -4px 0 8px; }
+  .when { display: grid; grid-template-columns: 1fr 52px 52px; gap: 3px 8px; font-size: 13.5px; align-items: baseline;
+          font-variant-numeric: tabular-nums; margin-bottom: 16px; }
+  .when .h { color: #8A929B; font-size: 12px; text-align: right; }
+  .when .now { text-align: right; font-weight: 700; font-size: 15px; }
+  .when .was { text-align: right; color: #6B7480; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 0; color: #6B7480; font-size: 12.5px; margin-top: 8px; align-items: center; }
+  .legend .band { display: inline-flex; flex-direction: column; align-items: center; width: 62px; white-space: nowrap; }
+  .legend .band i { display: block; width: 62px; height: 10px; border-right: 2px solid #fff; }
+  .legend .lines { margin-left: 16px; display: inline-flex; gap: 16px; }
+  .legend .lines span::before { content: ''; display: inline-block; width: 22px; margin-right: 6px; vertical-align: middle;
+                                border-top: 2px solid #1F2933; }
+  .legend .lines span.old::before { border-top: 2px dashed #1F2933; }
+  .seg { display: inline-flex; }
+  .seg button { border-radius: 0; min-width: 0; padding: 6px 13px; margin-left: -1px; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; }
+  details { margin-top: 10px; color: #6B7480; font-size: 13.5px; }
+  table { border-collapse: collapse; margin-top: 6px; font-size: 13px; color: #1F2933; font-variant-numeric: tabular-nums; }
+  th, td { padding: 3px 10px; border-bottom: 1px solid #ECEEF1; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  #tip { position: fixed; display: none; background: #fff; border: 1px solid #DDE1E6; border-radius: 6px; padding: 6px 10px;
+         font-size: 13px; line-height: 1.45; box-shadow: 0 2px 8px rgba(31,41,51,.12); pointer-events: none; z-index: 5;
+         max-width: 320px; }
+</style>
+<div class="wrap">
+  <p class="headline" id="head"></p>
+  <p class="caption" id="cap"></p>
+  <div class="top"><span class="season" id="season"></span><span class="note" id="note"></span></div>
+  <div class="cols">
+    <div class="map">
+      <canvas id="heat" role="img" aria-label="A grid of the minutes left in a game, across, by the size of the lead, upwards. Color shows the share of leading teams that went on to win; a line marks the lead that is 90 percent safe at each moment. As the seasons play, the line moves."></canvas>
+      <div class="legend">
+        <span id="bands" style="display:inline-flex"></span>
+        <span class="lines"><span id="l-now">90% safe, season shown</span><span class="old" id="l-old"></span></span>
+      </div>
+      <p class="caption" id="how" style="margin:6px 0 0"></p>
+    </div>
+    <div class="side">
+      <h3>Lead that is 90% safe</h3>
+      <div class="when" id="when"></div>
+      <h3>At halftime, season by season</h3>
+      <p class="sub">Points of lead that are 90% safe. The band is what one season's games can pin down.</p>
+      <svg id="trend" viewBox="0 0 300 150"></svg>
+    </div>
+  </div>
+  <div class="controls">
+    <button id="play">Play</button>
+    <input type="range" id="slider" aria-label="Season">
+    <span class="seg" role="group" aria-label="What the colors show">
+      <button id="v-curve" class="ghost">Curve</button><button id="v-count" class="ghost">Counted</button>
+    </span>
+  </div>
+  <details><summary>Show the numbers</summary><table id="table"></table></details>
+  <div id="tip"></div>
+</div>
+<script>
+const R = DATA.lead, SEASONS = R.seasons, COUNT = SEASONS.length, MINS = R.minutes, NM = MINS.length, MAXL = R.max_lead;
+const Z90 = R.z90;
+const BREAK = SEASONS.indexOf('2016-17');                 // the season the spread steps up
+const BANDS = [                                            // share of leaders who win -> color (one hue, light to dark)
+  { from: 0.50, z: 0, color: '#EDF2F8', label: '50%' }, { from: 0.60, z: 0.2533, color: '#D5E2F0', label: '60%' },
+  { from: 0.70, z: 0.5244, color: '#B7CEE6', label: '70%' }, { from: 0.80, z: 0.8416, color: '#92B4D9', label: '80%' },
+  { from: 0.90, z: 1.2816, color: '#6494C8', label: '90%' }, { from: 0.95, z: 1.6449, color: '#3D75B3', label: '95%' },
+  { from: 0.99, z: 2.3263, color: '#1F508F', label: '99%' },
+];
+const MOMENTS = [['After the first quarter', 36], ['At halftime', 24], ['After three quarters', 12], ['6 minutes left', 6], ['2 minutes left', 2]];
+const mean = a => a.reduce((s, v) => s + v, 0) / a.length;
+const OLD = mean(R.spread.slice(0, BREAK)), NEW = mean(R.spread.slice(BREAK));
+const safe = (spread, mins) => Z90 * spread * Math.sqrt(mins);
+// The normal curve's share below z (z >= 0).
+function phi(z) {
+  const t = 1 / (1 + 0.2316419 * z);
+  return 1 - Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI)
+    * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+}
+const share = (lead, mins, spread) => phi(lead / (spread * Math.sqrt(mins)));
+const bandOf = p => { let b = BANDS[0]; for (const x of BANDS) if (p >= x.from) b = x; return b; };
+const pct = (p, d) => (100 * p).toFixed(d === undefined ? 0 : d) + '%';
+const clock = m => m + (m === 1 ? ' minute' : ' minutes') + ' left';
+
+// Counted, for one season: a cell together with the cells around it (lead within 1 point, time within 1 minute).
+function counted(s, lead, col, wide) {
+  let n = 0, w = 0;
+  const c = R.cells[s], k = wide ? 1 : 0;
+  for (let l = Math.max(1, lead - 1); l <= Math.min(MAXL, lead + 1); l++)
+    for (let m = Math.max(0, col - k); m <= Math.min(NM - 1, col + k); m++) { n += c.n[(l - 1) * NM + m]; w += c.w[(l - 1) * NM + m]; }
+  return { n, w };
+}
+
+// ---- The picture.
+const cv = $('heat'), ctx = cv.getContext('2d');
+const PAD = { l: 46, r: 10, t: 10, b: 38 };
+let W = 0, H = 0, view = 'curve', lastPos = COUNT - 1, player = null, hover = null;
+const X = mins => PAD.l + (48 - mins) / 48 * (W - PAD.l - PAD.r);          // time runs left to right
+const Y = lead => H - PAD.b - (lead - 0.5) / MAXL * (H - PAD.t - PAD.b);    // a cell is one point tall, centred on the lead
+function size() {
+  const dpr = window.devicePixelRatio || 1;
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function curvePath(z, spread, close) {
+  ctx.beginPath();
+  for (let i = 0; i <= 192; i++) {
+    const mins = 48 - i / 4, lead = Math.min(MAXL + 0.5, Math.max(0.5, z * spread * Math.sqrt(mins)));
+    if (i === 0) ctx.moveTo(X(mins), Y(lead)); else ctx.lineTo(X(mins), Y(lead));
+  }
+  if (close) { ctx.lineTo(X(0), Y(MAXL + 0.5)); ctx.lineTo(X(48), Y(MAXL + 0.5)); ctx.closePath(); }
+}
+function draw(pos) {
+  const i = clamp(Math.floor(pos + 1e-9), 0, COUNT - 1), j = Math.min(i + 1, COUNT - 1);
+  const spread = lerp(R.spread[i], R.spread[j], pos - i), s = Math.round(pos);
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(X(48), Y(MAXL + 0.5), X(0) - X(48), Y(0.5) - Y(MAXL + 0.5)); ctx.clip();
+  if (view === 'curve') {
+    ctx.fillStyle = BANDS[0].color; ctx.fillRect(0, 0, W, H);
+    BANDS.slice(1).forEach(b => { curvePath(b.z, spread, true); ctx.fillStyle = b.color; ctx.fill(); });
+  } else {
+    ctx.fillStyle = '#F4F6F8'; ctx.fillRect(0, 0, W, H);
+    const cw = X(0) - X(1), ch = Y(1) - Y(2);
+    for (let l = 1; l <= MAXL; l++) for (let m = 0; m < NM; m++) {
+      const c = counted(s, l, m, true);
+      if (c.n < 40) continue;                                   // too few games to color
+      ctx.fillStyle = bandOf(c.w / c.n).color;
+      ctx.fillRect(X(MINS[m]) - cw / 2, Y(l + 0.5), cw + 0.6, ch + 0.6);
+    }
+  }
+  // the 90% lines: the seasons before the step, dashed, and the season shown
+  ctx.lineJoin = 'round';
+  curvePath(Z90, OLD, false); ctx.setLineDash([6, 5]); ctx.lineWidth = 1.6; ctx.strokeStyle = '#1F2933'; ctx.stroke();
+  curvePath(Z90, spread, false); ctx.setLineDash([]); ctx.lineWidth = 2.4; ctx.strokeStyle = '#1F2933'; ctx.stroke();
+  if (hover) {
+    const cw = X(0) - X(1), ch = Y(1) - Y(2);
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#1F2933';
+    ctx.strokeRect(X(MINS[hover.col]) - cw / 2, Y(hover.lead + 0.5), cw, ch);
+  }
+  ctx.restore();
+  // axes
+  ctx.fillStyle = '#6B7480'; ctx.font = '12px ' + getComputedStyle(document.body).fontFamily; ctx.textBaseline = 'middle';
+  ctx.textAlign = 'right';
+  for (let l = 5; l <= MAXL; l += 5) ctx.fillText(l, PAD.l - 8, Y(l));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  [[48, 'Tip-off'], [36, 'End of 1st'], [24, 'Halftime'], [12, 'End of 3rd'], [0, 'Final buzzer']].forEach(([m, t], k) => {
+    ctx.strokeStyle = '#DDE1E6'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(m), H - PAD.b); ctx.lineTo(X(m), H - PAD.b + 5); ctx.stroke();
+    ctx.textAlign = k === 0 ? 'left' : k === 4 ? 'right' : 'center';
+    ctx.fillText(t, X(m), H - PAD.b + 8);
+  });
+  ctx.save(); ctx.translate(12, (H - PAD.b + PAD.t) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('Lead, in points', 0, 0); ctx.restore();
+  return spread;
+}
+
+// ---- The side: the safe lead at five moments, and the halftime figure season by season.
+const tr = $('trend'), TX = s => 30 + s / (COUNT - 1) * 262, TY = v => 132 - (v - 13) / 6 * 120;
+let dot = null;
+function buildSide() {
+  $('when').innerHTML = '<span></span><span class="h" id="h-now"></span><span class="h">' + SEASONS[0].slice(0, 4) + '–' + SEASONS[BREAK - 1].slice(-2) + '</span>'
+    + MOMENTS.map(([name, m], k) => '<span>' + name + '</span><span class="now" id="now' + k + '"></span><span class="was">'
+      + safe(OLD, m).toFixed(1) + '</span>').join('');
+  [13, 15, 17, 19].forEach(v => {
+    svg('line', { x1: 30, x2: 292, y1: TY(v), y2: TY(v), stroke: C.grid }, tr);
+    svg('text', { x: 24, y: TY(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: C.dim }, tr, v);
+  });
+  const half = R.spread.map(v => safe(v, 24)), band = R.se.map(v => safe(v, 24));
+  svg('path', { d: half.map((v, s) => (s ? 'L' : 'M') + TX(s).toFixed(1) + ' ' + TY(v + band[s]).toFixed(1)).join(' ')
+    + half.map((v, s) => 'L' + TX(s).toFixed(1) + ' ' + TY(v - band[s]).toFixed(1)).reverse().join(' ') + 'Z', fill: '#DCE6F2' }, tr);
+  svg('line', { x1: TX(0), x2: TX(BREAK - 1), y1: TY(safe(OLD, 24)), y2: TY(safe(OLD, 24)), stroke: C.text, 'stroke-dasharray': '5 4', 'stroke-width': 1.4 }, tr);
+  svg('line', { x1: TX(BREAK), x2: TX(COUNT - 1), y1: TY(safe(NEW, 24)), y2: TY(safe(NEW, 24)), stroke: C.text, 'stroke-dasharray': '5 4', 'stroke-width': 1.4 }, tr);
+  svg('path', { d: half.map((v, s) => (s ? 'L' : 'M') + TX(s).toFixed(1) + ' ' + TY(v).toFixed(1)).join(' '), fill: 'none', stroke: C.accent, 'stroke-width': 2 }, tr);
+  svg('text', { x: TX(BREAK - 1), y: TY(safe(OLD, 24)) + 30, 'font-size': 11.5, fill: C.text, 'text-anchor': 'end' }, tr, 'average ' + safe(OLD, 24).toFixed(1));
+  svg('text', { x: TX(COUNT - 1), y: TY(safe(NEW, 24)) - 14, 'font-size': 11.5, fill: C.text, 'text-anchor': 'end' }, tr, 'average ' + safe(NEW, 24).toFixed(1));
+  [0, BREAK, COUNT - 1].forEach((s, k) => svg('text', { x: TX(s), y: 147, 'font-size': 11, fill: C.dim,
+    'text-anchor': k === 0 ? 'start' : k === 2 ? 'end' : 'middle' }, tr, SEASONS[s]));
+  dot = svg('circle', { r: 4.5, fill: C.accent, stroke: '#fff', 'stroke-width': 2 }, tr);
+}
+
+function build() {
+  const a = safe(OLD, 24), b = safe(NEW, 24);
+  $('head').textContent = 'A halftime lead had to be ' + a.toFixed(0) + ' points to be 90% safe until ' + SEASONS[BREAK - 1]
+    + '. Since ' + SEASONS[BREAK] + ' it takes ' + b.toFixed(0) + '.';
+  $('cap').textContent = 'Every regular-season game from ' + SEASONS[0] + ' to ' + SEASONS[COUNT - 1] + ' (' + commas(R.total_games)
+    + ' games), looked at once a minute: who led, by how much, and whether they went on to win · color: the share of leaders who '
+    + 'won · the bands come from one number a season, how far the gap between two teams typically moves in a minute; over all '
+    + 'seasons they are within ' + (100 * R.largest_gap).toFixed(1) + ' percentage points of what was counted · the last minute is left out';
+  $('bands').innerHTML = BANDS.map((b, k) => '<span class="band"><i style="background:' + b.color + '"></i>'
+    + (k === BANDS.length - 1 ? b.label + ' up' : b.label.slice(0, -1) + '–' + BANDS[k + 1].label) + '</span>').join('');
+  $('how').textContent = view === 'curve'
+    ? 'Curve: the bands are drawn from the one number fitted to the season. Counted shows the games themselves.'
+    : 'Counted: each cell is the share of leaders who won in the games of the season shown, taken with the cells around it '
+      + '(lead within 1 point, time within 1 minute); gray where that is fewer than 40 moments. The two lines are still the curve.';
+  $('l-old').textContent = '90% safe, ' + SEASONS[0] + ' to ' + SEASONS[BREAK - 1] + ' average';
+  $('table').innerHTML = '<tr><th>Season</th><th>Games</th><th>Spread a minute</th><th>± </th>'
+    + MOMENTS.slice(0, 4).map(m => '<th>90% safe: ' + m[0].toLowerCase() + '</th>').join('') + '<th>Counted at halftime</th></tr>'
+    + SEASONS.map((label, s) => '<tr><td>' + label + '</td><td>' + commas(R.games[s]) + '</td><td>' + R.spread[s].toFixed(2)
+      + '</td><td>' + R.se[s].toFixed(2) + '</td>' + MOMENTS.slice(0, 4).map(m => '<td>' + safe(R.spread[s], m[1]).toFixed(1) + '</td>').join('')
+      + '<td>up ' + (R.check[s].lead - 1) + '–' + (R.check[s].lead + 1) + ': ' + R.check[s].w + ' of ' + R.check[s].n + ' won</td></tr>').join('');
+  ['curve', 'count'].forEach(k => { $('v-' + k).classList.toggle('on', k === view); $('v-' + k).setAttribute('aria-pressed', k === view); });
+}
+
+function render(pos) {
+  lastPos = pos;
+  const spread = draw(pos), s = Math.round(pos), half = safe(spread, 24);
+  $('season').textContent = SEASONS[s];
+  $('h-now').textContent = SEASONS[s];
+  MOMENTS.forEach(([, m], k) => { $('now' + k).textContent = safe(spread, m).toFixed(1); });
+  dot.setAttribute('cx', TX(pos)); dot.setAttribute('cy', TY(half));
+  const playing = !!player && player.playing();
+  $('note').textContent = 'Up ' + half.toFixed(1) + ' at halftime: nine wins in ten'
+    + (pos >= COUNT - 1 && !playing ? ' · Press Replay to watch from ' + SEASONS[0] + '.' : '');
+}
+
+// ---- The box that follows the pointer.
+function cellAt(ev) {
+  const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+  const mins = Math.round(48 - (x - PAD.l) / (W - PAD.l - PAD.r) * 48), lead = Math.round((H - PAD.b - y) / (H - PAD.t - PAD.b) * MAXL + 0.5);
+  if (mins < 1 || mins > 47 || lead < 1 || lead > MAXL) return null;
+  return { col: MINS.indexOf(mins), mins, lead };
+}
+cv.addEventListener('pointermove', ev => {
+  hover = cellAt(ev);
+  draw(lastPos);
+  const t = $('tip');
+  if (!hover) { t.style.display = 'none'; return; }
+  const s = Math.round(lastPos), c = counted(s, hover.lead, hover.col, false), all = { n: 0, w: 0 };
+  for (let k = 0; k < COUNT; k++) { const x = counted(k, hover.lead, hover.col, false); all.n += x.n; all.w += x.w; }
+  const lo = Math.max(1, hover.lead - 1), hi = Math.min(MAXL, hover.lead + 1);
+  t.innerHTML = '<b>Up ' + hover.lead + ' with ' + clock(hover.mins) + '</b><br>'
+    + SEASONS[s] + ' curve: ' + pct(share(hover.lead, hover.mins, R.spread[s])) + ' of leaders win<br>'
+    + 'Counted in ' + SEASONS[s] + ', leads ' + lo + ' to ' + hi + ': ' + (c.n ? c.w + ' of ' + c.n + ' won (' + pct(c.w / c.n) + ')' : 'no such moment') + '<br>'
+    + '<span style="color:#8A929B">All ' + COUNT + ' seasons: ' + commas(all.w) + ' of ' + commas(all.n) + ' won ('
+    + (all.n ? pct(all.w / all.n, 1) : '–') + ')</span>';
+  t.style.display = 'block';
+  t.style.left = Math.min(ev.clientX + 14, window.innerWidth - t.offsetWidth - 8) + 'px';
+  t.style.top = Math.max(8, ev.clientY - t.offsetHeight - 10) + 'px';
+});
+cv.addEventListener('pointerleave', () => { hover = null; $('tip').style.display = 'none'; draw(lastPos); });
+
+['curve', 'count'].forEach(k => $('v-' + k).addEventListener('click', () => { view = k; build(); render(lastPos); }));
+
+size(); buildSide(); build();
+player = makePlayer({ count: COUNT, button: $('play'), slider: $('slider'), stepMs: 900, render });
+// Like samples 11 and 12, it starts playing on its own (reduced motion: the finished frame).
+if (!REDUCED) player.play();
+window.addEventListener('resize', () => { size(); render(lastPos); });
+</script>
