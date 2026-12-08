@@ -55,7 +55,7 @@ st.caption("Fouls and points: per game. Home win share: percentage points.")
 
 note = (
     "Typical gap between referees in each one's average difference from the season average; "
-    f"2018-19 to 2022-23, {referees} referees with at least 100 three-official games, no names shown"
+    f"2018-19 to 2022-23 regular season, {referees} referees with at least 100 three-official games, no names shown"
 )
 
 charts.headline(

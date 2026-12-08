@@ -77,9 +77,9 @@ charts.season_range_trend(
 charts.headline(
     f"The better three-point shooter wins {better_wins} of games; "
     f"the team taking more threes wins {more_wins}",
-    f"{latest['season']} regular season; games tied on the measure are left out "
-    f"({charts.fmt(more['games'], 'count')} games for more threes, "
-    f"{charts.fmt(better['games'], 'count')} for better shooting)",
+    f"Share of games won by the team ahead on each measure; {latest['season']} regular season; "
+    f"{charts.fmt(more['games'], 'count')} games counted for more threes and "
+    f"{charts.fmt(better['games'], 'count')} for better shooting (ties left out)",
 )
 leaders = pd.DataFrame({
     "team": ["Team shooting threes better", "Team taking more threes"],

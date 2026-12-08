@@ -88,5 +88,5 @@ charts.season_range_trend(
 
 charts.headline(
     f"Playing at home was worth {points} points in {latest['season']}",
-    f"Average home points minus road points, {games:,} games, regular season",
+    f"Average home points minus road points; {latest['season']} regular season, {games:,} games",
 )

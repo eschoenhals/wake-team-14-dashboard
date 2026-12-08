@@ -164,8 +164,8 @@ The slider changes the line and the title and caption above it; the takeaway, ti
 |         |   Fouls per game:  Referees 0.90, Luck alone 0.47              |
 |         |   Total points:    Referees 1.48, Luck alone 1.39              |
 |         |                                                                |
-|         | Headline: Home win share differs by 3.8 points between         |
-|         |   referees; luck alone would give 3.5                          |
+|         | Headline: Home win share differs by 3.8 percentage points      |
+|         |   between referees; luck alone would give 3.5                  |
 |         | Q10  small bar chart: Referees 3.8, Luck alone 3.5             |
 +---------+----------------------------------------------------------------+
 ```
@@ -256,7 +256,9 @@ the chart with the team before building it, and add a row here.
 ### Numbers
 
 - Money in whole dollars ($1,234), with cents under $10 ($5.65); counts
-  with separators (1,234); percentages to one decimal (12.3%).
+  with separators (1,234); percentages to one decimal (12.3%). Two exceptions:
+  a change since an earlier season is a whole percent with its sign (+931%),
+  and the coin-flip comparison is written 50%.
 - Bars start at zero.
 
 ### Color

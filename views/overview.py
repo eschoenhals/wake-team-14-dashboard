@@ -72,7 +72,8 @@ charts.kpi_row([
     },
 ])
 st.caption(
-    f"{last_season}. Three-pointer: share of shots that are threes. Home court: share of "
+    f"Regular season. Three-pointer, Home court and Rest: {last_season}; Referees: "
+    f"2018-19 to {last_season}. Three-pointer: share of shots that are threes. Home court: share of "
     "games the home team won. Rest: back-to-backs per team per 82 games. Referees: "
     "gap between referees in fouls per game, beside what luck alone would give."
 )
