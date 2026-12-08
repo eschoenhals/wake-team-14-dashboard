@@ -10,7 +10,8 @@ design.md in the same commit.
 
 Number kinds: "money" ($1,234, or $5.65 under $10), "count" (1,234),
 "percent" (12.3%, from a fraction such as 0.123), "decimal" (12.3) and
-"decimal2" (0.90), for measures in points or fouls.
+"decimal2" (0.90), for measures in points or fouls, and "change" (+931%, -11%),
+a change as a whole percent with its sign, from a fraction such as 0.931.
 """
 
 import pandas as pd
@@ -30,11 +31,11 @@ TEXT = "#1F2933"
 # under $10 keeps its cents: a $5.65 average order must not read as $6.
 _D3 = {
     "money": "$,.0f", "count": ",.0f", "percent": ".1%", "cents": "$,.2f",
-    "decimal": ",.1f", "decimal2": ",.2f",
+    "decimal": ",.1f", "decimal2": ",.2f", "change": "+.0%",
 }
 _PY = {
     "money": "${:,.0f}", "count": "{:,.0f}", "percent": "{:.1%}", "cents": "${:,.2f}",
-    "decimal": "{:,.1f}", "decimal2": "{:,.2f}",
+    "decimal": "{:,.1f}", "decimal2": "{:,.2f}", "change": "{:+.0%}",
 }
 
 # Seasons a reader should treat with care (design.md, spec.md): marked on every
