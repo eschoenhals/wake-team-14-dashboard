@@ -228,10 +228,11 @@ def playoff_comparison(
 def _win_share_column(home_ahead: str, away_ahead: str, has_leader: str) -> str:
     """SQL for the share of games with a leader that the leader won."""
     return f"""AVG(CASE WHEN {_leader_won(home_ahead, away_ahead)} THEN 1.0 ELSE 0 END)
-           FILTER (WHERE {has_leader})"""
+           FILTER (WHERE wl_home IN ('W', 'L') AND {has_leader})"""
 
 
-# One pass over the games, grouped by season type.
+# One pass over the games, grouped by season type. Win shares skip any game
+# with no recorded winner.
 PLAYOFF_COMPARISON_SQL = f"""
 SELECT season_type,
        COUNT(*) AS games,
@@ -239,7 +240,8 @@ SELECT season_type,
        CAST(SUM(fg3a_home + fg3a_away) AS float) / SUM(fga_home + fga_away) AS three_point_share,
        {_win_share_column(*MORE_THREES)} AS more_threes_win_share,
        {_win_share_column(*BETTER_SHOOTING)} AS better_shooting_win_share,
-       AVG(CASE WHEN wl_home = 'W' THEN 1.0 ELSE 0 END) AS home_win_share,
+       AVG(CASE WHEN wl_home = 'W' THEN 1.0 ELSE 0 END)
+           FILTER (WHERE wl_home IN ('W', 'L')) AS home_win_share,
        AVG(pts_home - pts_away) AS home_margin,
        AVG(pf_home + pf_away) AS fouls_per_game,
        AVG(pts_home + pts_away) AS points_per_game
