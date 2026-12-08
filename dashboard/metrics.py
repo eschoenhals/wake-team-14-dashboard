@@ -522,7 +522,30 @@ def fouls_per_game(
     with no regular-season games on file (2012-13) keeps its row with empty
     values, so the trend line shows it as a gap.
     """
-    raise NotImplementedError("Issue #16")
+    return read_sql(engine, FOULS_PER_GAME_SQL, {"first": first_season, "last": last_season})
+
+
+# Every season in the range (generate_series), joined to the seasons that have
+# regular-season games, so a season with none keeps its row with empty values.
+FOULS_PER_GAME_SQL = """
+WITH seasons AS (
+    SELECT generate_series(CAST(:first AS int), CAST(:last AS int)) AS year
+),
+by_season AS (
+    SELECT CAST(RIGHT(season_id, 4) AS int) AS year,
+           COUNT(*) AS games,
+           AVG(pf_home + pf_away) AS fouls_per_game
+    FROM game
+    WHERE season_type = 'Regular Season'
+    GROUP BY 1
+)
+SELECT seasons.year || '-' || RIGHT(CAST(seasons.year + 1 AS text), 2) AS season,
+       by_season.games,
+       by_season.fouls_per_game
+FROM seasons
+LEFT JOIN by_season USING (year)
+ORDER BY seasons.year
+"""
 
 
 def change_since_1985(engine: sqlalchemy.Engine) -> pd.DataFrame:
@@ -536,4 +559,23 @@ def change_since_1985(engine: sqlalchemy.Engine) -> pd.DataFrame:
     "Back-to-backs per team"), `first_value` (1985-86), `last_value` (2022-23)
     and `change` (0.931 for +931%). One row per area, in that order.
     """
-    raise NotImplementedError("Issue #16")
+    first, last = "1985-86", "2022-23"
+    areas = [
+        ("Three-point share", three_point_share(engine), "three_point_share"),
+        ("Home win share", home_win_share(engine), "home_win_share"),
+        ("Fouls per game", fouls_per_game(engine), "fouls_per_game"),
+        ("Back-to-backs per team", back_to_backs_per_team(engine), "back_to_backs_per_team"),
+    ]
+    rows = []
+    for area, seasons, column in areas:
+        by_season = seasons.set_index("season")[column]
+        first_value, last_value = float(by_season[first]), float(by_season[last])
+        rows.append(
+            {
+                "area": area,
+                "first_value": first_value,
+                "last_value": last_value,
+                "change": (last_value - first_value) / first_value,
+            }
+        )
+    return pd.DataFrame(rows)
