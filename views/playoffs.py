@@ -1,13 +1,13 @@
 """The Playoffs screen: how do the playoffs differ? (spec.md question 12)
 
 No filters: ten seasons, 2013-14 to 2022-23, with the playoffs set beside the
-regular season and never added to it.
+regular season and never added to it. In Make it yours the table gave way to
+an animation of the same seven measures.
 """
 
-import pandas as pd
 import streamlit as st
 
-from dashboard import charts, db, metrics
+from dashboard import animations, charts, db, metrics
 
 st.title("Playoffs")
 
@@ -59,32 +59,13 @@ charts.headline(
     "win shares leave out games tied on the measure",
 )
 
-# The table's rows, in the drawing's order: (label, column, number kind).
-MEASURES = [
-    ("Three-point share", "three_point_share", "percent"),
-    ("More-threes win share", "more_threes_win_share", "percent"),
-    ("Better-shooting win share", "better_shooting_win_share", "percent"),
-    ("Home win share", "home_win_share", "percent"),
-    ("Home margin", "home_margin", "decimal"),
-    ("Fouls per game", "fouls_per_game", "decimal"),
-    ("Total points per game", "points_per_game", "decimal"),
-]
-
-def cell(row, column: str, kind: str) -> str:
-    """One table value as text; the home margin carries its unit."""
-    unit = " pts" if column == "home_margin" else ""
-    return charts.fmt(row[column], kind) + unit
+# Make it yours: the seven measures, sliding between the regular season and
+# the playoffs, in place of the original table. Press Play.
 
 
-# Written as text because one column holds both percentages and plain numbers.
-table = pd.DataFrame(
-    [
-        {
-            "Measure": label,
-            "Regular season": cell(regular, column, kind),
-            "Playoffs": cell(playoffs, column, kind),
-        }
-        for label, column, kind in MEASURES
-    ]
-)
-st.dataframe(table, hide_index=True, width="stretch")
+@st.cache_data(ttl=600)
+def load_playoff_animation():
+    return animations.playoffs(db.get_engine())
+
+
+st.iframe(animations.page("playoffs.html", {"playoffs": load_playoff_animation()}), height=500)

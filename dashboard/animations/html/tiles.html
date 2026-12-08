@@ -1,0 +1,99 @@
+<style>
+  .kicker { color: #6B7480; font-size: 14px; margin: 0; letter-spacing: .02em; }
+  h1 { font-size: 34px; margin: 2px 0 6px; font-weight: 700; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+  .tile { background: #F4F6F8; border-radius: 8px; padding: 14px 16px 12px; min-height: 196px; }
+  .tile .name { font-weight: 600; }
+  .tile .big { font-size: 40px; margin: 6px 0 2px; }
+  .tile .sub { color: #6B7480; font-size: 13.5px; min-height: 38px; }
+  .tile svg { margin-top: 8px; }
+  .question { font-size: 22px; font-weight: 600; margin: 18px 0 0; transition: opacity .7s; }
+  @media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+<div class="wrap">
+  <p class="kicker">Courtside Basketball · regular season</p>
+  <h1 id="title"></h1>
+  <div class="season" id="season"></div>
+  <div class="tiles" id="tiles"></div>
+  <p class="question" id="question">Where should the league focus next season?</p>
+  <div class="controls"><button id="play">Play</button></div>
+</div>
+<script>
+const frames = buildFrames(DATA.trends), n = frames.length;
+const ref = DATA.referees.measures.fouls;
+const REF_START = frames.findIndex(f => f.season === 2018);   // referee records begin 2018-19
+$('title').textContent = 'Same league, ' + (n - 1) + ' seasons apart.';
+
+const TILES = [
+  { name: 'Three-pointer', key: 'three_share', unit: '%', what: 'of shots are threes' },
+  { name: 'Home court', key: 'home_win', unit: '%', what: 'of games won by the home team' },
+  { name: 'Rest', key: 'back_to_backs', unit: '', what: 'back-to-backs per team' },
+  { name: 'Referees', ref: true, what: 'fouls a game between referees' },
+];
+const SW = 220, SH = 46;
+TILES.forEach(t => {
+  const el = document.createElement('div');
+  el.className = 'tile';
+  el.innerHTML = '<div class="name"></div><div class="big"></div><div class="sub"></div>';
+  el.querySelector('.name').textContent = t.name;
+  t.big = el.querySelector('.big'); t.sub = el.querySelector('.sub');
+  if (!t.ref) {
+    const s = svg('svg', { viewBox: '0 0 ' + SW + ' ' + SH, 'aria-hidden': 'true' }, el);
+    const vals = DATA.trends.map(r => r[t.key]);
+    t.lo = Math.min(...vals); t.hi = Math.max(...vals);
+    t.path = svg('path', { fill: 'none', stroke: C.accent, 'stroke-width': 2, 'stroke-linejoin': 'round' }, s);
+    t.first = frames[0][t.key];
+  }
+  $('tiles').appendChild(el);
+});
+
+function spark(t, pos) {
+  const X = i => 3 + (i / (n - 1)) * (SW - 6);
+  const Y = v => 4 + (1 - (v - t.lo) / (t.hi - t.lo)) * (SH - 8);
+  const i0 = Math.floor(pos);
+  let d = '', pen = false;
+  for (let i = 0; i <= i0; i++) {
+    if (frames[i].gap) { pen = false; continue; }
+    d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(frames[i][t.key]).toFixed(1);
+    pen = true;
+  }
+  const f = pos - i0;
+  if (f > 0 && i0 < n - 1 && !frames[i0].gap && !frames[i0 + 1].gap) {
+    d += 'L' + lerp(X(i0), X(i0 + 1), f).toFixed(1) + ' '
+       + Y(lerp(frames[i0][t.key], frames[i0 + 1][t.key], f)).toFixed(1);
+  }
+  return d;
+}
+
+function render(pos) {
+  $('season').textContent = frames[Math.round(pos)].label;
+  TILES.forEach(t => {
+    if (t.ref) {
+      // No season trend here: referees' names are on file only for recent seasons.
+      const shown = clamp((pos - REF_START) / 1.5, 0, 1);
+      t.big.textContent = ref.gap.toFixed(2);
+      t.big.style.opacity = 0.12 + 0.88 * shown;
+      t.sub.textContent = shown > 0
+        ? t.what + ' · vs ' + ref.luck.toFixed(2) + ' from luck alone (2018-19 to 2022-23)'
+        : 'records begin 2018-19';
+      return;
+    }
+    t.big.textContent = seriesAt(frames, t.key, pos).toFixed(1) + t.unit;
+    t.sub.textContent = t.what + ' · vs ' + t.first.toFixed(1) + t.unit + ' in ' + frames[0].label;
+    t.path.setAttribute('d', spark(t, pos));
+  });
+  $('question').style.opacity = pos >= n - 1 ? 1 : 0;
+}
+
+let token = null;
+async function play() {
+  if (token) token.dead = true;
+  const my = token = { dead: false };
+  render(0);
+  await sleep(500, my);
+  await tween(5200, t => render(t * (n - 1)), my);
+  if (!my.dead) { render(n - 1); $('play').textContent = 'Replay'; }
+}
+$('play').addEventListener('click', play);
+render(n - 1);
+</script>

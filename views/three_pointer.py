@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from dashboard import charts, db, metrics
+from dashboard import animations, charts, db, metrics
 
 st.title("Three-pointer")
 
@@ -86,3 +86,22 @@ leaders = pd.DataFrame({
     "win_share": [better["win_share"], more["win_share"]],
 })
 charts.show(charts.ranked_bar(leaders, "team", "win_share", kind="percent"))
+
+
+# Make it yours: where the league shoots, season by season. Press Play.
+# This story reads a prebuilt file from a second database, so it is not in the
+# spec and its figures are not reconciled to the team's database.
+@st.cache_data(ttl=600)
+def load_shot_mountain():
+    return animations.shot_mountain()
+
+
+shots = load_shot_mountain()
+# The season range slider above does not change this story, so the title says which seasons it covers.
+seasons = shots["seasons"]
+st.subheader(f"The shot mountain, in 3D ({seasons[0]['label']} to {seasons[-1]['label']})")
+st.caption(
+    "A column stands on every spot of the floor, as tall as the shots taken there. As the "
+    "seasons play, the mid-range hills sink and a ridge rises along the three-point arc."
+)
+st.iframe(animations.page("shot_mountain.html", {"shots": shots}), height=860)
