@@ -30,3 +30,26 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """What this database is, in one row. Every course database has it."""
     return read_sql(engine, "SELECT display_name, description, granularity FROM meta.about")
 
+
+
+def more_threes_win_share(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
+    """Question 2: how often the team that attempted more threes won.
+
+    One row for the season (regular season only; `season_start` is the year the
+    season starts, 2022 for 2022-23). Games where both teams attempted the same
+    number of threes are left out. Columns: `wins` (games won by the team with
+    more attempts), `games` (games counted), `win_share` (wins / games, a
+    fraction such as 0.519).
+    """
+    raise NotImplementedError("Issue #10")
+
+
+def better_shooting_win_share(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
+    """Question 3: how often the team with the higher three-point percentage won.
+
+    One row for the season (regular season only). Three-point percentage is
+    threes made / threes attempted; games where the two percentages are equal
+    are left out. Columns: `wins` (games won by the better-shooting team),
+    `games` (games counted), `win_share` (wins / games, a fraction such as 0.707).
+    """
+    raise NotImplementedError("Issue #10")
