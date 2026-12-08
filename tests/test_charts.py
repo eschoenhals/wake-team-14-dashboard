@@ -63,3 +63,15 @@ def test_kpi_row_shows_each_tile_with_its_comparison():
     app = AppTest.from_function(page).run()
     assert [m.value for m in app.metric] == ["$2,329", "59"]
     assert app.metric[0].delta == "+$13 vs last year"
+
+
+def test_trend_line_dots_a_lone_point_and_labels_the_last_value():
+    # The middle season is alone between gaps; the last season has no data.
+    data = pd.DataFrame({
+        "season": ["a", "b", "c", "d", "e"],
+        "share": [None, 0.2, None, 0.3, None],
+    })
+    fig = charts.trend_line(data, "season", "share", kind="percent")
+    assert fig.data[0].mode == "lines+markers"
+    assert list(fig.data[0].marker.size) == [0, 8, 0, 8, 0]
+    assert [(a.x, a.text) for a in fig.layout.annotations] == [("d", "30.0%")]

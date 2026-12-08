@@ -7,7 +7,7 @@ from dashboard import charts, db, metrics
 
 
 @st.cache_data(ttl=600)
-def load_share(first_season=1985, last_season=2022):
+def load_share(first_season, last_season):
     return metrics.three_point_share(db.get_engine(), first_season, last_season)
 
 
@@ -44,8 +44,8 @@ def trend_title(on_file):
     return f"Three-point share {moved} from {then} to {now}"
 
 
-share = load_share()
-more =load_more_threes().iloc[0]
+share = load_share(1985, 2022)  # all seasons: the takeaway and tiles
+more = load_more_threes().iloc[0]
 better = load_better_shooting().iloc[0]
 first, latest = share.iloc[0], share.iloc[-1]
 then = charts.fmt(first["three_point_share"], "percent")
@@ -80,11 +80,14 @@ on_file = chosen.dropna(subset=["three_point_share"])
 if on_file.empty:
     charts.nothing_to_show(start if start == end else f"{start} to {end}")
 else:
-    charts.headline(
-        trend_title(on_file),
+    caption = (
         "Threes attempted / all shots, both teams, by season; "
-        f"{start} to {end}, regular season",
+        f"{start} to {end}, regular season"
     )
+    # Say so when the title's figures cover fewer seasons than were chosen.
+    for season in chosen.loc[chosen["three_point_share"].isna(), "season"]:
+        caption += f"; {season} has no games on file"
+    charts.headline(trend_title(on_file), caption)
     fig = charts.trend_line(chosen, "season", "three_point_share", kind="percent")
     charts.show(charts.mark_unusual_seasons(fig, chosen, "season", "three_point_share"))
 

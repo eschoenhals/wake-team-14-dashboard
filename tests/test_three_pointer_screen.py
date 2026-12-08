@@ -177,3 +177,44 @@ def test_ac2_three_pointer_slider_keeps_2022_figures(engine):
     assert "3.8%" not in trend_headline
     assert "2013-14 to 2022-23" in captions(app)
     assert "1985-86 to 2022-23" not in captions(app)
+
+
+@pytest.fixture(scope="module")
+def slid(engine):
+    """A second app for moving the slider, so `screen` stays on the full range."""
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=30).run()
+    app.switch_page("views/three_pointer.py").run()
+    assert not app.exception
+
+    def move(start, end):
+        app.sidebar.select_slider[0].set_range(start, end).run()
+        assert not app.exception
+        return app
+
+    return move
+
+
+def test_ac2_three_pointer_title_says_fell_when_share_fell(slid):
+    app = slid("2021-22", "2022-23")
+    assert "Three-point share fell from 39.9% to 38.7%" in headlines(app)
+
+
+def test_ac2_three_pointer_one_season_shows_a_dot(slid):
+    app = slid("2013-14", "2013-14")
+    assert "Three-point share was 25.9% in 2013-14" in headlines(app)
+    lines = [t for t in traces(app, "scatter") if "lines" in t["mode"]]
+    assert lines[0]["mode"] == "lines+markers"
+
+
+def test_ac2_three_pointer_empty_range_shows_note(slid):
+    app = slid("2012-13", "2012-13")
+    assert [i.value for i in app.info] == [
+        "No data for 2012-13. Widen the filters to see results."
+    ]
+    assert not traces(app, "scatter")
+
+
+def test_ac2_three_pointer_caption_names_missing_season(slid):
+    note = "2012-13 has no games on file"
+    assert note in captions(slid("2012-13", "2022-23"))
+    assert note not in captions(slid("2013-14", "2022-23"))
