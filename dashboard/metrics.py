@@ -350,3 +350,20 @@ FROM across_referees
 JOIN game_noise USING (measure)
 ORDER BY position
 """
+
+
+def back_to_back_drops(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
+    """Question 7: how shooting and scoring drop on the second night of a back-to-back.
+
+    Shooting drop = shots made ÷ shots attempted when rested, minus the same on
+    the second night of a back-to-back, in percentage points. Scoring drop =
+    average points scored when rested minus average points scored on the
+    second night. Road games are compared with road games and home games with
+    home games; each team's first game of the season is left out (spec.md,
+    Metric definitions). Regular season only.
+
+    Two rows, road first then home. Columns: `venue` ("road" or "home"),
+    `shooting_drop` (percentage points, e.g. 0.9), `scoring_drop` (points,
+    e.g. 0.7), `back_to_back_games` (team games counted on the second night).
+    """
+    raise NotImplementedError("Issue #13")
