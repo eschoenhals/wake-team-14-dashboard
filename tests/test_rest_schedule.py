@@ -75,7 +75,7 @@ def test_ac8_cost_road_3_2_home_1_1(engine):
 
 # Independent path: a team game is a back-to-back when a self-join finds the same
 # team playing on the previous calendar day. Counting and scaling to 82 games is
-# done here, not in the metric function (which numbers the games in order).
+# done here, not in the metric function (which looks back with LAG).
 B2B_BY_SEASON = """
 WITH tg AS (
     SELECT RIGHT(season_id, 4) AS year, game_date, team_id_home AS team_id
@@ -128,6 +128,7 @@ def test_ac10_back_to_backs_22_2_to_13_4(engine):
     assert round(float(shown.loc["1985-86", "back_to_backs_per_team"]), 1) == 22.2
     assert round(float(shown.loc["2022-23", "back_to_backs_per_team"]), 1) == 13.4
     assert shown.loc["2012-13", "back_to_backs_per_team"] != shown.loc["2012-13", "back_to_backs_per_team"]  # NaN: a gap
+
 
 # ---------------------------------------------------------------------------
 # Issue #13: shooting drop and scoring drop on back-to-backs (question 7, AC-9).
