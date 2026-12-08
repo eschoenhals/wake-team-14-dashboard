@@ -7,8 +7,8 @@ from dashboard import charts, db, metrics
 
 
 @st.cache_data(ttl=600)
-def load_share():
-    return metrics.three_point_share(db.get_engine())
+def load_share(first_season, last_season):
+    return metrics.three_point_share(db.get_engine(), first_season, last_season)
 
 
 @st.cache_data(ttl=600)
@@ -31,7 +31,20 @@ def win_share_tile(label, result):
     }
 
 
-share = load_share()
+def trend_title(on_file):
+    """What the line shows over the chosen seasons: rose, fell, held, or one season."""
+    first, last = on_file.iloc[0], on_file.iloc[-1]
+    then = charts.fmt(first["three_point_share"], "percent")
+    now = charts.fmt(last["three_point_share"], "percent")
+    if len(on_file) == 1:
+        return f"Three-point share was {now} in {last['season']}"
+    if then == now:
+        return f"Three-point share was {now} in both {first['season']} and {last['season']}"
+    moved = "rose" if last["three_point_share"] > first["three_point_share"] else "fell"
+    return f"Three-point share {moved} from {then} to {now}"
+
+
+share = load_share(1985, 2022)  # all seasons: the takeaway and tiles
 more = load_more_threes().iloc[0]
 better = load_better_shooting().iloc[0]
 first, latest = share.iloc[0], share.iloc[-1]
@@ -56,14 +69,27 @@ charts.kpi_row([
     win_share_tile("Better-shooting win share", better),
 ])
 
-# Question 1: the share season by season.
-charts.headline(
-    f"Three-point share rose from {then} to {now}",
-    "Threes attempted / all shots, both teams, by season; "
-    f"{first['season']} to {latest['season']}, regular season",
+# Question 1: the share season by season. The slider changes this part only.
+seasons = share["season"].tolist()
+start, end = st.sidebar.select_slider(
+    "Season range", options=seasons, value=(seasons[0], seasons[-1])
 )
-fig = charts.trend_line(share, "season", "three_point_share", kind="percent")
-charts.show(charts.mark_unusual_seasons(fig, share, "season", "three_point_share"))
+chosen = load_share(int(start[:4]), int(end[:4]))  # "2013-14" starts in 2013
+on_file = chosen.dropna(subset=["three_point_share"])
+
+if on_file.empty:
+    charts.nothing_to_show(start if start == end else f"{start} to {end}")
+else:
+    caption = (
+        "Threes attempted / all shots, both teams, by season; "
+        f"{start} to {end}, regular season"
+    )
+    # Say so when the title's figures cover fewer seasons than were chosen.
+    for season in chosen.loc[chosen["three_point_share"].isna(), "season"]:
+        caption += f"; {season} has no games on file"
+    charts.headline(trend_title(on_file), caption)
+    fig = charts.trend_line(chosen, "season", "three_point_share", kind="percent")
+    charts.show(charts.mark_unusual_seasons(fig, chosen, "season", "three_point_share"))
 
 # Questions 2 and 3: how often the team ahead on threes won the game.
 charts.headline(
