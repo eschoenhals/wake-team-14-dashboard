@@ -31,7 +31,6 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
     return read_sql(engine, "SELECT display_name, description, granularity FROM meta.about")
 
 
-
 def _win_share(
     engine: sqlalchemy.Engine, season_start: int, home_ahead: str, away_ahead: str, extra_filter: str
 ) -> pd.DataFrame:
@@ -41,6 +40,8 @@ def _win_share(
     that say which side was ahead; `extra_filter` drops games with no clear
     leader. Regular season only. Returns one row: wins, games, win_share.
     """
+    # The three SQL pieces are pasted into the query text, so callers must pass
+    # fixed constants written in the code, never anything a viewer typed or chose.
     return read_sql(
         engine,
         f"""
@@ -52,6 +53,7 @@ def _win_share(
             FROM game
             WHERE season_type = 'Regular Season'
               AND RIGHT(season_id, 4) = :season
+              AND wl_home IN ('W', 'L')
               AND {extra_filter}
         ) AS games_with_a_leader
         """,
