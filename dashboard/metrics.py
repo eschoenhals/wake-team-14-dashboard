@@ -202,3 +202,151 @@ FROM rest
 GROUP BY venue
 ORDER BY venue DESC
 """
+
+
+def home_win_share(
+    engine: sqlalchemy.Engine, first_season: int = 1985, last_season: int = 2022
+) -> pd.DataFrame:
+    """Share of games the home team won, one row per season (question 4).
+
+    Games won by the home team ÷ all games, over regular-season games only
+    (spec.md, Metric definitions). Seasons are named by their start year: 1985
+    is "1985-86".
+
+    Columns: `season` ("1985-86"), `games` (games counted), `home_wins` (games
+    the home team won) and `home_win_share` (home_wins / games, 0.654 for
+    65.4%). Every season from first_season to last_season has a row, oldest
+    first; a season with no regular-season games on file (2012-13) keeps its
+    row with empty values, so the trend line shows it as a gap.
+    """
+    return read_sql(engine, HOME_WIN_SHARE_SQL, {"first": first_season, "last": last_season})
+
+
+def home_margin(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
+    """How many points playing at home is worth (question 5).
+
+    The average of home points minus road points, over regular-season games
+    only (spec.md, Metric definitions). One row for the season; `season_start`
+    is the year the season starts, 2022 for 2022-23.
+
+    Columns: `games` (games counted) and `home_margin` (average points, 2.5).
+    """
+    return read_sql(
+        engine,
+        """
+        SELECT COUNT(*) AS games,
+               AVG(pts_home - pts_away) AS home_margin
+        FROM game
+        WHERE season_type = 'Regular Season'
+          AND RIGHT(season_id, 4) = :season
+        """,
+        {"season": str(season_start)},
+    )
+
+
+# Same season frame as the three-point share: every season in the range, so a
+# season with no regular-season games (2012-13) keeps its row with empty values.
+HOME_WIN_SHARE_SQL = """
+WITH seasons AS (
+    SELECT generate_series(CAST(:first AS int), CAST(:last AS int)) AS year
+),
+shares AS (
+    SELECT CAST(RIGHT(season_id, 4) AS int) AS year,
+           COUNT(*) AS games,
+           COUNT(*) FILTER (WHERE wl_home = 'W') AS home_wins
+    FROM game
+    WHERE season_type = 'Regular Season'
+    GROUP BY 1
+)
+SELECT seasons.year || '-' || RIGHT(CAST(seasons.year + 1 AS text), 2) AS season,
+       shares.games,
+       shares.home_wins,
+       CAST(shares.home_wins AS float) / shares.games AS home_win_share
+FROM seasons
+LEFT JOIN shares USING (year)
+ORDER BY seasons.year
+"""
+
+
+def referee_gaps(
+    engine: sqlalchemy.Engine, first_season: int = 2018, last_season: int = 2022, min_games: int = 100
+) -> pd.DataFrame:
+    """How much referees differ, beside what luck alone would give (questions 9 and 10).
+
+    Regular-season games from first_season to last_season (start years: 2018 is
+    2018-19) that list exactly three officials; referees with at least
+    `min_games` such games (spec.md, Metric definitions). For each measure, a
+    game's value is compared with its season's average over those games.
+
+    One row per measure, in this order: `fouls` (fouls per game, both teams),
+    `points` (total points per game, both teams), `home_win_share` (home win
+    counted as 100, otherwise 0, so the gaps are percentage points).
+
+    Columns: `measure`, `referees` (referees counted), `gap` (standard
+    deviation, across referees, of each referee's average difference from the
+    season average) and `luck_gap` (the gap luck alone would give: square root
+    of the variance of the single-game differences × the average across
+    referees of 1 ÷ that referee's games). No referee is named or identified.
+    """
+    return read_sql(
+        engine, REFEREE_GAPS_SQL, {"first": first_season, "last": last_season, "min_games": min_games}
+    )
+
+
+# Step by step: the games with exactly three officials; one row per game per
+# measure; each game's difference from its season's average; each referee's
+# average difference; then the spread across referees (gap) beside the spread
+# that game-to-game noise alone would produce (luck_gap).
+REFEREE_GAPS_SQL = """
+WITH crew AS (
+    -- One row per official per game, whatever repeats the table holds.
+    SELECT DISTINCT game_id, official_id FROM officials
+),
+three_official_games AS (
+    SELECT game_id FROM crew GROUP BY game_id HAVING COUNT(*) = 3
+),
+game_values AS (
+    SELECT game.game_id, game.season_id, measures.measure, measures.position, measures.value
+    FROM game
+    JOIN three_official_games USING (game_id)
+    CROSS JOIN LATERAL (
+        VALUES ('fouls', 1, CAST(game.pf_home + game.pf_away AS float)),
+               ('points', 2, CAST(game.pts_home + game.pts_away AS float)),
+               ('home_win_share', 3, CASE WHEN game.wl_home = 'W' THEN 100.0 ELSE 0.0 END)
+    ) AS measures (measure, position, value)
+    WHERE game.season_type = 'Regular Season'
+      AND CAST(RIGHT(game.season_id, 4) AS int) BETWEEN :first AND :last
+),
+game_diffs AS (
+    SELECT game_id, measure, position,
+           value - AVG(value) OVER (PARTITION BY measure, season_id) AS diff
+    FROM game_values
+),
+referees AS (
+    SELECT measure, official_id, AVG(diff) AS average_diff, COUNT(*) AS games
+    FROM game_diffs
+    JOIN crew USING (game_id)
+    GROUP BY measure, official_id
+    HAVING COUNT(*) >= :min_games
+),
+across_referees AS (
+    SELECT measure,
+           COUNT(*) AS referees,
+           STDDEV_SAMP(average_diff) AS gap,
+           AVG(1.0 / games) AS average_one_over_games
+    FROM referees
+    GROUP BY measure
+),
+game_noise AS (
+    SELECT measure, MIN(position) AS position, VAR_SAMP(diff) AS diff_variance
+    FROM game_diffs
+    GROUP BY measure
+)
+SELECT measure,
+       referees,
+       gap,
+       SQRT(diff_variance * CAST(average_one_over_games AS float)) AS luck_gap
+FROM across_referees
+JOIN game_noise USING (measure)
+ORDER BY position
+"""
