@@ -41,7 +41,22 @@ def more_threes_win_share(engine: sqlalchemy.Engine, season_start: int = 2022) -
     more attempts), `games` (games counted), `win_share` (wins / games, a
     fraction such as 0.519).
     """
-    raise NotImplementedError("Issue #10")
+    return read_sql(
+        engine,
+        """
+        SELECT COUNT(*) FILTER (WHERE (wl_home = 'W' AND fg3a_home > fg3a_away)
+                                   OR (wl_home = 'L' AND fg3a_away > fg3a_home)) AS wins,
+               COUNT(*) AS games,
+               COUNT(*) FILTER (WHERE (wl_home = 'W' AND fg3a_home > fg3a_away)
+                                   OR (wl_home = 'L' AND fg3a_away > fg3a_home))::float
+                   / COUNT(*) AS win_share
+        FROM game
+        WHERE season_type = 'Regular Season'
+          AND RIGHT(season_id, 4) = :season
+          AND fg3a_home <> fg3a_away
+        """,
+        {"season": str(season_start)},
+    )
 
 
 def better_shooting_win_share(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
@@ -52,4 +67,22 @@ def better_shooting_win_share(engine: sqlalchemy.Engine, season_start: int = 202
     are left out. Columns: `wins` (games won by the better-shooting team),
     `games` (games counted), `win_share` (wins / games, a fraction such as 0.707).
     """
-    raise NotImplementedError("Issue #10")
+    # Compare made/attempted for both teams by cross-multiplying, which avoids
+    # dividing by zero; games where either team took no threes are left out.
+    return read_sql(
+        engine,
+        """
+        SELECT COUNT(*) FILTER (WHERE (wl_home = 'W' AND fg3m_home * fg3a_away > fg3m_away * fg3a_home)
+                                   OR (wl_home = 'L' AND fg3m_away * fg3a_home > fg3m_home * fg3a_away)) AS wins,
+               COUNT(*) AS games,
+               COUNT(*) FILTER (WHERE (wl_home = 'W' AND fg3m_home * fg3a_away > fg3m_away * fg3a_home)
+                                   OR (wl_home = 'L' AND fg3m_away * fg3a_home > fg3m_home * fg3a_away))::float
+                   / COUNT(*) AS win_share
+        FROM game
+        WHERE season_type = 'Regular Season'
+          AND RIGHT(season_id, 4) = :season
+          AND fg3a_home > 0 AND fg3a_away > 0
+          AND fg3m_home * fg3a_away <> fg3m_away * fg3a_home
+        """,
+        {"season": str(season_start)},
+    )
