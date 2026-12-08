@@ -218,11 +218,14 @@ change, with this file updated in the same commit.
 
 - Each screen opens with one sentence stating the main takeaway, then a row
   of three or four headline numbers (`charts.kpi_row`), each shown against a
-  comparison: last year, a target, or the average.
+  comparison: last year, a target, or the average. Home court is the exception,
+  with two: its drawing has no third figure.
 - Then one section per framed question, in the order the stakeholder's
   decision needs them.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults
-  show the most recent complete period.
+  show the most recent complete period. The season range slider is the
+  exception: as `spec.md` sets out, it changes only the season trend and its
+  headline and caption.
 - The cover page, where the app opens, is the exception to the rules above:
   it shows the database's name and the stakeholder brief, word for word, and
   needs no takeaway, headline numbers, or filters. How it looks is the
