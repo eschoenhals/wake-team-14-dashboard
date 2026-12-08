@@ -148,7 +148,32 @@ def rest_table(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFr
     `margin` (the team's points minus its opponent's), and `back_to_back`
     (True when the team's previous game was the day before).
     """
-    raise NotImplementedError("Issue #12")
+    return read_sql(engine, REST_TABLE_SQL, {"season": str(season_start)})
+
+
+# Two rows per game (home team, road team), then LAG finds each team's previous
+# game date. A team's first game has no previous date and is dropped.
+REST_TABLE_SQL = """
+WITH team_games AS (
+    SELECT game_id, game_date, team_id_home AS team_id, 'home' AS venue,
+           pts_home - pts_away AS margin
+    FROM game
+    WHERE season_type = 'Regular Season' AND RIGHT(season_id, 4) = :season
+    UNION ALL
+    SELECT game_id, game_date, team_id_away, 'road', pts_away - pts_home
+    FROM game
+    WHERE season_type = 'Regular Season' AND RIGHT(season_id, 4) = :season
+),
+with_previous AS (
+    SELECT *, LAG(game_date) OVER (PARTITION BY team_id ORDER BY game_date, game_id) AS previous_date
+    FROM team_games
+)
+SELECT game_id, game_date, team_id, venue, margin,
+       (game_date - previous_date = 1) AS back_to_back
+FROM with_previous
+WHERE previous_date IS NOT NULL
+ORDER BY game_date, game_id, venue
+"""
 
 
 def back_to_back_cost(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
@@ -162,4 +187,13 @@ def back_to_back_cost(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd
     `cost` (points, e.g. 3.2), `back_to_back_games` (team games counted on the
     second night, e.g. 238).
     """
-    raise NotImplementedError("Issue #12")
+    table = rest_table(engine, season_start)
+    rows = []
+    for venue in ("road", "home"):
+        games = table[table["venue"] == venue]
+        rested = games.loc[~games["back_to_back"].astype(bool), "margin"].astype(float).mean()
+        tired = games.loc[games["back_to_back"].astype(bool), "margin"].astype(float)
+        rows.append(
+            {"venue": venue, "cost": rested - tired.mean(), "back_to_back_games": len(tired)}
+        )
+    return pd.DataFrame(rows)
