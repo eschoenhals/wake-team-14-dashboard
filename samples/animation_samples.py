@@ -106,6 +106,20 @@ SAMPLES = {
         "seasons play, the line of the 90% safe lead moves: it steps up in 2016-17.",
         "A game-flow screen the spec does not have yet (needs the Spec Lead's OK)",
     ),
+    "14. The stars' attendance sheet": (
+        "star_games.html", ("stars",), 1060,
+        "Time. One row for each of the thirty top scorers, one square for each game his team played: played or "
+        "missed. As the seasons play, the missed squares spread. Totals turns the rows into bars; pick a name or "
+        "click a row to follow one player.",
+        "A player availability screen the spec does not have yet (needs the Spec Lead's OK)",
+    ),
+    "15. The second night of a back-to-back": (
+        "back_to_back.html", ("b2b",), 1240,
+        "Time. Of every 100 players who played the first night of a back-to-back, how many sat out the second: the "
+        "orange dots spread, faster among the top scorers. Beside it, what the second night costs a team in points; "
+        "below, the cost by trip, the same player on a second night, and long absences that begin after the game.",
+        "A schedule screen the spec does not have yet (needs the Spec Lead's OK)",
+    ),
 }
 
 # Samples 8 to 11 read small files built from the NBA platform database (python -m samples.build_shot_mountain,
@@ -115,6 +129,8 @@ RACE_FILE = Path(__file__).parent / "data" / "stat_race.json"     # sample 11's 
 # Sample 12 reads data/team_race.json, built by python -m samples.build_team_race from both databases.
 TEAM_RACE_FILE = Path(__file__).parent / "data" / "team_race.json"
 LEAD_FILE = Path(__file__).parent / "data" / "lead_safety.json"   # sample 13, python -m samples.build_lead_safety
+STAR_FILE = Path(__file__).parent / "data" / "star_games.json"    # sample 14, python -m samples.build_star_games
+B2B_FILE = Path(__file__).parent / "data" / "back_to_back.json"   # sample 15, python -m samples.build_back_to_back
 GRID_FILE = Path(__file__).parent / "data" / "player_grid.json"   # sample 9's larger spots, with the league in them
 
 st.set_page_config(page_title="Animation samples", layout="wide")
@@ -129,6 +145,8 @@ def load() -> dict:
     data["race"] = json.loads(RACE_FILE.read_text(encoding="utf-8"))
     data["team_race"] = json.loads(TEAM_RACE_FILE.read_text(encoding="utf-8"))
     data["lead"] = json.loads(LEAD_FILE.read_text(encoding="utf-8"))
+    data["stars"] = json.loads(STAR_FILE.read_text(encoding="utf-8"))
+    data["b2b"] = json.loads(B2B_FILE.read_text(encoding="utf-8"))
     return data
 
 

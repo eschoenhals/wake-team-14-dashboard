@@ -1,0 +1,363 @@
+<style>
+  .top { display: flex; align-items: baseline; gap: 14px; margin: 0 0 6px; flex-wrap: wrap; }
+  .top .season { font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .bar { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; margin: 0 0 8px; color: #6B7480; font-size: 13.5px; }
+  .seg { display: inline-flex; }
+  .seg button { border-radius: 0; min-width: 0; padding: 6px 13px; margin-left: -1px; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .bar select { font: inherit; color: #1F2933; padding: 5px 8px; border: 1px solid #CDD3DA; border-radius: 6px; background: #fff;
+                max-width: 250px; }
+  .bar label { display: inline-flex; align-items: center; gap: 6px; }
+  .cols { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+  .sheet { flex: 1 1 600px; min-width: 340px; }
+  #grid { display: block; width: 100%; height: 486px; cursor: pointer; }
+  .side { flex: 0 0 280px; }
+  .side .big { color: #1F2933; }
+  .side .sub { color: #6B7480; font-size: 13px; margin: 0 0 10px; }
+  .side h3 { font-size: 14px; font-weight: 600; margin: 12px 0 5px; }
+  .facts { display: grid; grid-template-columns: 1fr auto auto; gap: 3px 10px; font-size: 13.5px; align-items: baseline;
+           font-variant-numeric: tabular-nums; }
+  .facts .h { color: #8A929B; font-size: 12px; text-align: right; }
+  .facts .now { text-align: right; font-weight: 700; font-size: 15px; }
+  .facts .was { text-align: right; color: #6B7480; }
+  .facts i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; color: #6B7480; font-size: 13px; margin-top: 6px; }
+  .legend i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin-right: 6px; }
+  .key { color: #6B7480; font-size: 12px; line-height: 1.5; margin: 2px 0 0; }
+  #fbox { margin-top: 10px; display: none; }
+  #fbox p { margin: 0 0 2px; font-size: 13.5px; color: #1F2933; }
+  #career { display: block; width: 100%; max-width: 640px; height: 78px; }
+  #career rect.hit { cursor: pointer; }
+  details { margin-top: 10px; color: #6B7480; font-size: 13.5px; }
+  details ul { margin: 6px 0 0; padding-left: 20px; max-width: 860px; line-height: 1.5; }
+  table { border-collapse: collapse; margin-top: 6px; font-size: 13px; color: #1F2933; font-variant-numeric: tabular-nums; }
+  th, td { padding: 3px 10px; border-bottom: 1px solid #ECEEF1; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  #tip { position: fixed; display: none; background: #fff; border: 1px solid #DDE1E6; border-radius: 6px; padding: 6px 10px;
+         font-size: 13px; line-height: 1.45; box-shadow: 0 2px 8px rgba(31,41,51,.12); pointer-events: none; z-index: 5;
+         max-width: 320px; }
+</style>
+<div class="wrap">
+  <p class="headline" id="head"></p>
+  <p class="caption" id="cap"></p>
+  <div class="top"><span class="season" id="season"></span><span class="note" id="note"></span></div>
+  <div class="bar">
+    <span class="seg" role="group" aria-label="How each row is laid out">
+      <button id="v-schedule" class="ghost">By schedule</button><button id="v-totals" class="ghost">Totals</button>
+    </span>
+    <label>Follow a player <select id="follow"></select></label>
+    <label id="b2-label"><input type="checkbox" id="b2"> Mark second nights of back-to-backs</label>
+  </div>
+  <div class="cols">
+    <div class="sheet">
+      <canvas id="grid" role="img" aria-label="An attendance sheet: one row for each of the thirty top scorers of the season shown, one square for each game his team played, colored by whether he played or missed it. As the seasons play, more squares turn to missed."></canvas>
+      <div class="legend" id="legend"></div>
+      <div id="fbox"><p id="ftext"></p><svg id="career" viewBox="0 0 640 78" role="img" aria-label="The followed player, season by season: the share of his team's games he played in each season he was among the thirty top scorers."></svg></div>
+    </div>
+    <div class="side">
+      <div class="big" id="share"></div>
+      <p class="sub">of their teams' games, played by the thirty top scorers</p>
+      <div class="facts" id="facts"></div>
+      <h3>Games missed, by length of absence</h3>
+      <div class="facts" id="missed"></div>
+      <h3>Missed 1 or 2 in a row, by kind of night</h3>
+      <div class="facts" id="nights"></div>
+      <h3>Share of games missed, season by season</h3>
+      <svg id="trend" viewBox="0 0 280 150"></svg>
+      <p class="key" id="key"></p>
+    </div>
+  </div>
+  <div class="controls">
+    <button id="play">Play</button>
+    <input type="range" id="slider" aria-label="Season">
+  </div>
+  <details><summary>How to read this</summary><ul id="how"></ul></details>
+  <details><summary>Show the numbers</summary><table id="table"></table></details>
+  <div id="tip"></div>
+</div>
+<script>
+const R = DATA.stars, SEASONS = R.seasons, COUNT = SEASONS.length, SUM = R.summary, FULL = 82;
+// A player who changed teams can have a few more games than one team's season, so the sheet is as wide as the longest row.
+const MAXG = Math.max(FULL, ...R.rows.flat().map(r => r.seq.length));
+const KIND = {
+  '1': { color: '#C9D9EC', label: 'Played' },
+  a: { color: '#F2A33A', label: 'Missed, 1 or 2 games in a row', short: '1 or 2 games in a row', key: 'short' },
+  b: { color: '#D9670A', label: 'Missed, 3 to 9 in a row', short: '3 to 9 in a row', key: 'mid' },
+  c: { color: '#7A3200', label: 'Missed, 10 or more in a row', short: '10 or more in a row', key: 'long' },
+};
+Object.values(KIND).forEach(k => { k.rgb = [1, 3, 5].map(i => parseInt(k.color.slice(i, i + 2), 16)); });
+const WHITE = [255, 255, 255];
+const pct = (v, d) => (100 * v).toFixed(d === undefined ? 1 : d) + '%';
+const share = s => SUM[s].played / SUM[s].games;
+const nextShare = s => SUM[s].next_played / SUM[s].next_games;
+const onSecond = s => SUM[s].second_short / SUM[s].second;
+const onOther = s => (SUM[s].short - SUM[s].second_short) / (SUM[s].games - SUM[s].second);
+const count = (seq, ch) => seq.split(ch).length - 1;
+const played = r => count(r.seq, '1');
+// The absence a missed game belongs to: how many games in a row.
+function absence(seq, g) {
+  let a = g, b = g;
+  while (a > 0 && seq[a - 1] !== '1') a--;
+  while (b < seq.length - 1 && seq[b + 1] !== '1') b++;
+  return b - a + 1;
+}
+// Each row a second way: the games played first, then the missed ones from the shortest absences to the longest.
+// And every player's seasons, to follow one of them.
+const WHO = new Map();
+R.rows.forEach((rows, s) => rows.forEach((r, k) => {
+  r.tot = ['1', 'a', 'b', 'c'].map(ch => ch.repeat(count(r.seq, ch))).join('');
+  if (!WHO.has(r.id)) WHO.set(r.id, { id: r.id, name: r.name, at: new Array(COUNT).fill(null) });
+  WHO.get(r.id).at[s] = { row: k, r };
+}));
+
+// ---- The sheet.
+const cv = $('grid'), ctx = cv.getContext('2d');
+const TOP = 24, RH = 15, NAMEW = 170, GX = 222;
+let W = 0, H = 0, lastPos = COUNT - 1, player = null, hover = null;
+let view = 'schedule', fold = 0, follow = null, marks = false;      // fold: 0 by schedule, 1 totals
+const cw = () => (W - GX - 4) / MAXG;
+function size() {
+  const dpr = window.devicePixelRatio || 1;
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+// The color of one square of one row, between the two layouts.
+function cell(p, g) {
+  if (g >= p.seq.length) return null;
+  const a = KIND[p.seq[g]].rgb, b = KIND[p.tot[g]].rgb;
+  return fold <= 0 ? a : fold >= 1 ? b : [lerp(a[0], b[0], fold), lerp(a[1], b[1], fold), lerp(a[2], b[2], fold)];
+}
+function draw(pos) {
+  const i = clamp(Math.floor(pos + 1e-9), 0, COUNT - 1), j = Math.min(i + 1, COUNT - 1), f = ease(pos - i);
+  const s = Math.round(pos), rows = R.rows[s], font = getComputedStyle(document.body).fontFamily, w = cw();
+  const settled = clamp(Math.abs(2 * (pos - i) - 1) * 3, 0, 1);      // 1 on a season, 0 halfway between two
+  const mine = follow && follow.at[s] ? follow.at[s].row : -1;
+  ctx.clearRect(0, 0, W, H);
+  // the scale: which game of the team's season, or how many games
+  ctx.font = '11.5px ' + font; ctx.fillStyle = '#8A929B'; ctx.textBaseline = 'alphabetic';
+  const first = view === 'totals' ? 'Games: played, then missed' : 'Team game 1';
+  [1, 20, 41, 60, 82].forEach(g => { ctx.textAlign = g === 1 ? 'left' : 'center';
+    if (g === 20 && view === 'totals') return;                       // the longer label needs the room
+    ctx.fillText(g === 1 ? first : g, GX + (g === 1 ? 0 : (g - 0.5) * w), 14); });
+  ctx.textAlign = 'right'; ctx.fillText('Played', GX - 10, 14);
+  if (mine >= 0) { ctx.globalAlpha = settled; ctx.fillStyle = '#E3ECF7'; ctx.fillRect(0, TOP + mine * RH - 2, W, RH + 1); ctx.globalAlpha = 1; }
+  if (hover) { ctx.fillStyle = hover.row === mine ? '#D6E3F3' : '#F4F6F8'; ctx.fillRect(0, TOP + hover.row * RH - 1.5, W, RH); }
+  // the squares: each one moves from its color in one season to its color in the next
+  for (let r = 0; r < R.stars; r++) {
+    const a = R.rows[i][r], b = R.rows[j][r], y = TOP + r * RH;
+    for (let g = 0; g < MAXG; g++) {
+      const ca = cell(a, g), cb = cell(b, g);
+      if (!ca && !cb) continue;
+      const from = ca || WHITE, to = cb || WHITE;
+      ctx.fillStyle = 'rgb(' + Math.round(lerp(from[0], to[0], f)) + ',' + Math.round(lerp(from[1], to[1], f)) + ','
+        + Math.round(lerp(from[2], to[2], f)) + ')';
+      ctx.fillRect(GX + g * w, y, Math.max(1, w - 1), RH - 3);
+    }
+  }
+  // the names, and the marks, belong to the season nearest: they dip out as one season hands over to the next
+  ctx.globalAlpha = settled;
+  if (marks && view === 'schedule' && fold < 0.5) {
+    ctx.fillStyle = '#1F2933';
+    rows.forEach((p, r) => { for (let g = 0; g < p.b2.length; g++) if (p.b2[g] === '1')
+      ctx.fillRect(GX + g * w, TOP + r * RH + RH - 5, Math.max(1, w - 1), 2); });
+  }
+  ctx.textBaseline = 'middle';
+  rows.forEach((p, r) => {
+    const y = TOP + r * RH + (RH - 3) / 2 + 0.5;
+    ctx.font = (r === mine ? '700 ' : '') + '12px ' + font; ctx.fillStyle = follow && r !== mine ? '#6B7480' : '#1F2933'; ctx.textAlign = 'right';
+    let name = p.name;
+    while (ctx.measureText(name).width > NAMEW - 6 && name.length > 4) name = name.slice(0, -2);
+    ctx.fillText(name === p.name ? name : name + '…', NAMEW, y);
+    ctx.fillStyle = '#6B7480'; ctx.font = '11.5px ' + font;
+    ctx.fillText(played(p) + '/' + p.seq.length, GX - 10, y);
+  });
+  ctx.globalAlpha = 1;
+  if (hover && hover.game !== null) {
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#1F2933';
+    ctx.strokeRect(GX + hover.game * w - 0.5, TOP + hover.row * RH - 0.5, w, RH - 2);
+  }
+}
+
+// ---- The side.
+const tr = $('trend'), X0 = 30, X1 = 272, TX = s => X0 + s / (COUNT - 1) * (X1 - X0), TY = v => 116 - v / 0.30 * 104;
+const RULE = SEASONS.indexOf('2023-24');     // the season the league began to ask 65 games of award winners
+let marker = null;
+function build() {
+  const last = COUNT - 1;
+  $('head').textContent = 'The thirty top scorers played ' + pct(share(0), 0) + ' of their teams\' games in ' + SEASONS[0] + ' and '
+    + pct(share(last), 0) + ' in ' + SEASONS[last] + '. The next sixty scorers went from ' + pct(nextShare(0), 0) + ' to ' + pct(nextShare(last), 0) + '.';
+  $('cap').textContent = 'The thirty players with the most points a game in each regular season · one row a player, one square for each '
+    + 'game his team played · a missed game is any game he did not play in, whatever the reason';
+  $('how').innerHTML = [
+    'Who: the thirty players with the most points a game in each regular season, among those who played at least ' + R.min_games + ' games.',
+    'A row: every game his team played while he was on it, in order. A player who changed teams is followed from one to the next, so '
+      + 'his row can be a few games longer or shorter than one team\'s season.',
+    'A missed game is any game he did not play in. The database does not say whether he was hurt, rested or suspended. Missed games '
+      + 'in a row form one absence, and the color shows how long it lasted.',
+    'Rows run from the most games played to the fewest. "Totals" lays each row out again: the games played first, then the missed ones.',
+    'The second night of a back-to-back is a game his team played the day after another of its games. If short absences were rest, '
+      + 'they would fall on those nights more than on others; the side shows the share of each kind of night missed that way.',
+    'The next sixty scorers are ranks 31 to 90 by points a game, with the same minimum of games, counted the same way.',
+    'Shortened seasons had fewer than 82 games. From 2023-24 the league asks 65 games played of the winners of its main awards '
+      + '(a fact from outside the database).',
+  ].map(t => '<li>' + t + '</li>').join('');
+  $('legend').innerHTML = Object.values(KIND).map(k => '<span><i style="background:' + k.color + '"></i>' + k.label + '</span>').join('');
+  const head = id => '<span></span><span class="h" id="' + id + '"></span><span class="h">' + SEASONS[0] + '</span>';
+  $('facts').innerHTML = head('f-now')
+    + [['Played every game', 'every', 0], ['Played 9 games in 10', 'nine_in_ten', 0], ['Minutes a game', 'mpg', 1]].map(([name, key, d], k) =>
+      '<span>' + name + '</span><span class="now" id="fact' + k + '"></span><span class="was">' + SUM[0][key].toFixed(d) + '</span>').join('')
+    + '<span>The next sixty scorers played</span><span class="now" id="fact3"></span><span class="was">' + pct(nextShare(0)) + '</span>';
+  $('missed').innerHTML = head('m-now')
+    + ['a', 'b', 'c'].map(ch => '<span><i style="background:' + KIND[ch].color + '"></i>' + KIND[ch].short + '</span><span class="now" id="miss-'
+      + ch + '"></span><span class="was">' + pct(SUM[0][KIND[ch].key] / SUM[0].games) + '</span>').join('');
+  $('nights').innerHTML = head('n-now')
+    + '<span>Second night of a back-to-back</span><span class="now" id="n-second"></span><span class="was">' + pct(onSecond(0)) + '</span>'
+    + '<span>Any other night</span><span class="now" id="n-other"></span><span class="was">' + pct(onOther(0)) + '</span>';
+
+  // the trend: games missed, stacked by length of absence, with the next sixty scorers as a line
+  [0, 0.10, 0.20, 0.30].forEach(v => {
+    svg('line', { x1: X0, x2: X1, y1: TY(v), y2: TY(v), stroke: C.grid }, tr);
+    svg('text', { x: X0 - 6, y: TY(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: C.dim }, tr, pct(v, 0));
+  });
+  const base = SUM.map(() => 0);
+  ['a', 'b', 'c'].forEach(ch => {
+    const top = SUM.map((x, s) => base[s] + x[KIND[ch].key] / x.games);
+    const d = top.map((v, s) => (s ? 'L' : 'M') + TX(s).toFixed(1) + ' ' + TY(v).toFixed(1)).join(' ')
+      + base.map((v, s) => 'L' + TX(s).toFixed(1) + ' ' + TY(v).toFixed(1)).reverse().join(' ') + 'Z';
+    svg('path', { d, fill: KIND[ch].color, stroke: '#fff', 'stroke-width': 1, 'stroke-linejoin': 'round' }, tr);
+    top.forEach((v, s) => { base[s] = v; });
+  });
+  svg('path', { d: SUM.map((_, s) => (s ? 'L' : 'M') + TX(s).toFixed(1) + ' ' + TY(1 - nextShare(s)).toFixed(1)).join(' '), fill: 'none',
+    stroke: '#1F2933', 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, tr);
+  if (RULE >= 0) svg('line', { x1: TX(RULE), x2: TX(RULE), y1: TY(0.30), y2: TY(0), stroke: '#6B7480', 'stroke-dasharray': '1.5 2.5' }, tr);
+  SUM.forEach((x, s) => { if (x.team_games < FULL) svg('path', { d: 'M' + (TX(s) - 3.5) + ' 126 h7 l-3.5 -6 z', fill: '#8A929B' }, tr); });
+  [0, last].forEach((s, k) => svg('text', { x: TX(s), y: 143, 'font-size': 11, fill: C.dim, 'text-anchor': k ? 'end' : 'start' }, tr, SEASONS[s]));
+  marker = svg('line', { y1: TY(0.30) - 2, y2: TY(0) + 2, stroke: '#1F2933', 'stroke-width': 1.5 }, tr);
+  $('key').innerHTML = 'Colors as in the sheet · dashed line: the next sixty scorers, all games missed · ▲ shortened season'
+    + (RULE >= 0 ? ' · dotted line: ' + SEASONS[RULE] + ', when awards began to need 65 games' : '');
+
+  $('table').innerHTML = '<tr><th>Season</th><th>Team games</th><th>Played</th><th>Every game</th><th>9 in 10</th>'
+    + '<th>Missed, 1–2 in a row</th><th>3–9</th><th>10 or more</th><th>Minutes a game</th><th>Played, if at least 10 games</th><th>if at least 41</th>'
+    + '<th>Next sixty scorers played</th><th>Next 120</th><th>Second nights, share of games</th><th>Missed 1–2 in a row: second nights</th><th>other nights</th></tr>'
+    + SEASONS.map((label, s) => { const x = SUM[s]; return '<tr><td>' + label + '</td><td>' + commas(x.games) + '</td><td>' + pct(x.played / x.games)
+      + '</td><td>' + x.every + '</td><td>' + x.nine_in_ten + '</td><td>' + pct(x.short / x.games) + '</td><td>' + pct(x.mid / x.games)
+      + '</td><td>' + pct(x.long / x.games) + '</td><td>' + x.mpg.toFixed(1) + '</td><td>' + pct(x.share_min10) + '</td><td>' + pct(x.share_min41)
+      + '</td><td>' + pct(nextShare(s)) + '</td><td>' + pct(x.share_wide) + '</td><td>' + pct(x.second / x.games) + '</td><td>' + pct(onSecond(s))
+      + '</td><td>' + pct(onOther(s)) + '</td></tr>'; }).join('');
+
+  // the list of players to follow
+  const all = [...WHO.values()].sort((a, b) => a.name.localeCompare(b.name));
+  $('follow').innerHTML = '<option value="">Nobody</option>' + all.map(p => { const n = p.at.filter(Boolean).length;
+    return '<option value="' + p.id + '">' + p.name + ' (' + n + (n === 1 ? ' season)' : ' seasons)') + '</option>'; }).join('');
+}
+
+// ---- Following one player: his row stands out, and his seasons are drawn under the sheet.
+const cr = $('career'), CX = s => 8 + s * (624 / COUNT), BW = 624 / COUNT - 4, CY = v => 58 - v * 46;
+function setFollow(id) {
+  follow = id ? WHO.get(+id) : null;
+  $('follow').value = follow ? follow.id : '';
+  $('fbox').style.display = follow ? 'block' : 'none';
+  while (cr.firstChild) cr.removeChild(cr.firstChild);
+  if (follow) {
+    svg('line', { x1: 6, x2: 634, y1: CY(0), y2: CY(0), stroke: C.grid }, cr);
+    follow.at.forEach((e, s) => {
+      if (e) {
+        const v = played(e.r) / e.r.seq.length;
+        svg('rect', { x: CX(s), y: CY(v), width: BW, height: CY(0) - CY(v), rx: 2, fill: C.accent, 'data-s': s }, cr);
+      } else svg('rect', { x: CX(s) + BW / 2 - 3, y: CY(0) - 2, width: 6, height: 2, fill: C.neutral }, cr);
+      const hit = svg('rect', { x: CX(s) - 2, y: 4, width: BW + 4, height: 58, fill: 'transparent', class: 'hit' }, cr);
+      svg('title', {}, hit, SEASONS[s] + (e ? ': played ' + played(e.r) + ' of ' + e.r.seq.length : ': not among the thirty top scorers'));
+      hit.addEventListener('click', () => { const sl = $('slider'); sl.value = s; sl.dispatchEvent(new Event('input')); });
+    });
+    [0, COUNT - 1].forEach((s, k) => svg('text', { x: k ? 634 : 6, y: 74, 'font-size': 11, fill: C.dim, 'text-anchor': k ? 'end' : 'start' }, cr, SEASONS[s]));
+    svg('rect', { id: 'cnow', y: 3, width: BW + 4, height: 59, rx: 3, fill: 'none', stroke: '#1F2933', 'stroke-width': 1.5 }, cr);
+  }
+  render(lastPos);
+}
+function followText(s) {
+  const n = follow.at.filter(Boolean).length, e = follow.at[s];
+  $('ftext').innerHTML = '<b>' + follow.name + '</b> · among the thirty top scorers in ' + n + (n === 1 ? ' season' : ' seasons') + ' · ' + SEASONS[s] + ': '
+    + (e ? 'played ' + played(e.r) + ' of ' + e.r.seq.length + ' (' + pct(played(e.r) / e.r.seq.length, 0) + ')' : 'not among them')
+    + ' <span style="color:#6B7480">· each bar is the share of games he played; click one to go to that season</span>';
+  const now = document.getElementById('cnow');
+  if (now) now.setAttribute('x', CX(s) - 2);
+}
+
+function render(pos) {
+  lastPos = pos;
+  draw(pos);
+  const s = Math.round(pos), x = SUM[s];
+  $('season').textContent = SEASONS[s];
+  $('share').textContent = pct(x.played / x.games);
+  ['f-now', 'm-now', 'n-now'].forEach(id => { $(id).textContent = SEASONS[s]; });
+  $('fact0').textContent = x.every + ' of ' + R.stars; $('fact1').textContent = x.nine_in_ten + ' of ' + R.stars; $('fact2').textContent = x.mpg.toFixed(1);
+  $('fact3').textContent = pct(nextShare(s));
+  ['a', 'b', 'c'].forEach(ch => { $('miss-' + ch).textContent = pct(x[KIND[ch].key] / x.games); });
+  $('n-second').textContent = pct(onSecond(s)); $('n-other').textContent = pct(onOther(s));
+  marker.setAttribute('x1', TX(pos)); marker.setAttribute('x2', TX(pos));
+  const playing = !!player && player.playing();
+  $('note').textContent = (x.team_games < FULL ? 'A season of ' + x.team_games + ' games at most · ' : '')
+    + x.every + ' of the thirty played every game'
+    + (pos >= COUNT - 1 && !playing ? ' · The button below plays it again from ' + SEASONS[0] + '.' : '');
+  if (follow) followText(s);
+}
+
+// ---- The two layouts.
+let turning = null;
+function setView(v) {
+  view = v;
+  ['schedule', 'totals'].forEach(k => { $('v-' + k).classList.toggle('on', k === view); $('v-' + k).setAttribute('aria-pressed', k === view); });
+  $('b2-label').style.visibility = view === 'schedule' ? 'visible' : 'hidden';
+  hover = null; $('tip').style.display = 'none';
+  const to = view === 'totals' ? 1 : 0, from = fold;
+  if (turning) turning.dead = true;
+  if (REDUCED || from === to) { fold = to; draw(lastPos); return; }
+  const my = turning = { dead: false };
+  tween(450, t => { fold = lerp(from, to, t); draw(lastPos); }, my);
+}
+$('v-schedule').addEventListener('click', () => setView('schedule'));
+$('v-totals').addEventListener('click', () => setView('totals'));
+$('b2').addEventListener('change', ev => { marks = ev.target.checked; draw(lastPos); });
+$('follow').addEventListener('change', ev => setFollow(ev.target.value));
+
+// ---- The box that follows the pointer.
+function rowAt(ev) {
+  const b = cv.getBoundingClientRect(), row = Math.floor((ev.clientY - b.top - TOP) / RH);
+  return row < 0 || row >= R.stars ? null : { row, x: ev.clientX - b.left };
+}
+cv.addEventListener('pointermove', ev => {
+  const at = rowAt(ev), t = $('tip');
+  if (!at) { hover = null; t.style.display = 'none'; draw(lastPos); return; }
+  const s = Math.round(lastPos), p = R.rows[s][at.row], g = Math.floor((at.x - GX) / cw());
+  hover = { row: at.row, game: view === 'schedule' && g >= 0 && g < p.seq.length ? g : null };
+  draw(lastPos);
+  const n = played(p), miss = ch => count(p.seq, ch);
+  let html = '<b>' + p.name + '</b> · ' + p.team + ' · ' + SEASONS[s] + '<br>' + p.ppg.toFixed(1) + ' points and ' + p.mpg.toFixed(1)
+    + ' minutes a game<br>Played ' + n + ' of ' + p.seq.length + ' team games (' + pct(n / p.seq.length, 0) + ')'
+    + (n < p.seq.length ? '<br>Missed ' + (p.seq.length - n) + ': ' + miss('a') + ' in absences of 1 or 2 games, ' + miss('b') + ' in 3 to 9, '
+      + miss('c') + ' in 10 or more' : '')
+    + (p.team.includes('/') ? '<br>Changed teams: the games are those of each team while he was on it' : '');
+  if (hover.game !== null) html += '<br><span style="color:#6B7480">Team game ' + (g + 1) + ': '
+    + (p.seq[g] === '1' ? 'played' : 'missed, in an absence of ' + absence(p.seq, g) + (absence(p.seq, g) === 1 ? ' game' : ' games'))
+    + (p.b2[g] === '1' ? ' · second night of a back-to-back' : '') + '</span>';
+  html += '<br><span style="color:#6B7480">Click to ' + (follow && follow.id === p.id ? 'stop following him' : 'follow him through the seasons') + '</span>';
+  t.innerHTML = html; t.style.display = 'block';
+  t.style.left = Math.min(ev.clientX + 14, window.innerWidth - t.offsetWidth - 8) + 'px';
+  t.style.top = Math.max(8, ev.clientY - t.offsetHeight - 10) + 'px';
+});
+cv.addEventListener('pointerleave', () => { hover = null; $('tip').style.display = 'none'; draw(lastPos); });
+cv.addEventListener('click', ev => {
+  const at = rowAt(ev); if (!at) return;
+  const p = R.rows[Math.round(lastPos)][at.row];
+  setFollow(follow && follow.id === p.id ? '' : p.id);
+});
+
+size(); build();
+player = makePlayer({ count: COUNT, button: $('play'), slider: $('slider'), stepMs: 850, render });
+setView('schedule');
+// Like samples 11 to 13, it starts playing on its own (reduced motion: the finished frame).
+if (!REDUCED) player.play();
+window.addEventListener('resize', () => { size(); render(lastPos); });
+</script>

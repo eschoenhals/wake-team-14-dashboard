@@ -414,6 +414,184 @@ Things to know before quoting it:
 - New figures, not in `spec.md`: they need the Spec Lead's OK and a
   reconciliation test before going further.
 
+## Sample 14: the stars' attendance sheet (not in the spec)
+
+One row for each of the season's thirty top scorers, one square for each game
+his team played, in order: pale blue where he played, orange to brown where he
+did not. The darker the square, the longer the absence it belongs to (1 or 2
+games in a row, 3 to 9, 10 or more). Rows run from the most games played to the
+fewest. Play runs the thirty seasons (about 25 seconds) and the missed squares
+spread. Like samples 11 to 13 it plays by itself, except under reduced motion.
+
+Above the sheet:
+
+- **By schedule / Totals.** "Totals" lays each row out again, the games played
+  first and then the missed ones from the shortest absences to the longest, so
+  the sheet becomes thirty bars and the missed part can be seen widening.
+- **Follow a player.** Pick a name, or click a row: his row stands out in every
+  season he is among the thirty, and a strip under the sheet shows the share of
+  games he played in each of those seasons. Click a bar to go to that season.
+- **Mark second nights of back-to-backs** puts a small tick under each game
+  his team played the day after another of its games.
+
+The side gives the season's figures beside 1996-97: the share of games played,
+how many of the thirty played every game and nine games in ten, minutes a game,
+the same share for the next sixty scorers, the missed games split by length of
+absence, and how often a short absence fell on the second night of a
+back-to-back against any other night. The chart under them stacks the missed
+games by length of absence over the thirty seasons, with the next sixty scorers
+as a dashed line, a mark under each shortened season and a dotted line at
+2023-24.
+
+It loads `data/star_games.json` (about 225 KB), rebuilt with
+`python -m samples.build_star_games` from the NBA platform database.
+
+What is counted:
+
+- **Who**: in each regular season, the thirty players with the most points a
+  game among those who played at least 20 games.
+- **A game played**: the player has a line in that game's box score, however
+  short the appearance. The database's season table counts games the same way.
+- **The games he could have played**: every game his team played while he was
+  on it. A traded player is followed from one team to the next: he is on a team
+  from his first game for it until his first game for the next. Two teams'
+  schedules do not line up, so his row can be a few games longer or shorter
+  than one team's season (16 of the 36 traded player-seasons are longer, by 1
+  to 4 games; the longest is 86). The sheet is drawn as wide as the longest row.
+- **A missed game** is any of those he did not play in. The database does not
+  record why: hurt, rested and suspended all look the same.
+- **The second night of a back-to-back**: a game his team played the day after
+  another of its games. The build checks its count of them (15,839 team games
+  in the thirty seasons) against a separate count made in the database.
+- **The next sixty scorers**: ranks 31 to 90 by points a game, same minimum of
+  20 games, counted the same way. The table also gives ranks 31 to 150.
+
+Things to know before quoting it:
+
+- **The finding**: the thirty played 90.7% of their teams' games in 1996-97 and
+  76.9% in 2025-26. In 1997-98, 1998-99 and 1999-00, eleven or twelve of the
+  thirty played every game; none has in the last five seasons. Those who played
+  nine games in ten went from 21 of 30 to 5.
+- **Where the missed games grew most**: absences of 1 or 2 games went from 1.5%
+  of games to 6.6%, more than four times. Absences of 3 to 9 went from 2.1% to
+  7.8%, and of 10 or more from 5.7% to 8.7%. Short absences are where resting
+  a player would show, but the data cannot tell a rest day from a sore ankle.
+- **A test of the rest reading.** If short absences were rest, they would fall
+  on the second night of back-to-backs more than on other nights. In the first
+  eight seasons they did not: 1.8% of second nights were missed that way,
+  against 1.6% of other nights. In the last five seasons it is 11.6% against
+  5.1%, more than twice as often. That is evidence of planned rest. It is not
+  the whole rise: second nights are only about a sixth of games now (17%, down
+  from 25%), and short absences on ordinary nights tripled too. Take the
+  second-night excess away and the rise in short absences, from 1.6% of games
+  to 6.3%, would still be to 5.2%: about a quarter of it is the back-to-back
+  effect.
+- **It is not only the stars.** The next sixty scorers played 89.0% of their
+  teams' games in the first eight seasons and 78.1% in the last five; the top
+  thirty went from 90.4% to 76.1%. Players in general miss more games; the top
+  thirty fell a little further. Ranks 31 to 150 give the same picture (about
+  88% to 78%). For these players a missed game can also be one where the coach
+  did not use him, or one before he was signed, which the top thirty rarely
+  have.
+- **2023-24** is marked because from that season the league asks 65 games
+  played of the winners of its main awards. That is a fact from outside the
+  database. The share played rose that season (75.8% to 79.2%) and fell back
+  the next (75.2%); one season each side is too little to say the rule did it.
+- **Minutes fell too**: 38.2 a game in 1996-97, 33.7 in 2025-26.
+- **Single seasons jump about.** One long injury to one player is 2 to 3
+  points of the season's figure (2016-17 was 91.0%, the next season 84.2%).
+  Compare periods, not neighbouring seasons: the eight seasons to 2003-04
+  average about 90%, the five from 2021-22 about 76%.
+- **The choice of 20 games matters little.** With a minimum of 10 games the
+  2025-26 figure is 74.3%, with 41 games 79.3%; 1996-97 is 90.7% under all
+  three. The table under the picture gives both for every season.
+- A minimum number of games leaves out a top scorer who was hurt for nearly the
+  whole season, so the figures, if anything, understate missed games.
+- A player who joined a team late for a reason other than a trade (signed
+  mid-season) has the team's earlier games counted as missed. Among top-thirty
+  scorers this is rare.
+- Short seasons have fewer squares: 50 games in 1998-99, 66 in 2011-12, 63 to
+  75 in 2019-20, 72 in 2020-21.
+- The build stops unless every player's games played equal the database's
+  season table and, for a player with one team, the games counted equal the
+  team's season: 900 player-seasons, all equal.
+- New figures, not in `spec.md`: they need the Spec Lead's OK and a
+  reconciliation test before going further.
+
+## Sample 15: the second night of a back-to-back (not in the spec)
+
+A team is on the second night of a back-to-back when it also played the day
+before. The main picture is two grids of 100 dots, for the season's thirty top
+scorers and for the other regulars (24 or more minutes a game over at least 10
+games): of every 100 who played the first night, the orange dots sat out the
+second. Play runs 1996-97 to 2025-26 (about 21 seconds) and the orange spreads,
+faster among the top scorers. Like samples 11 to 14 it plays by itself, except
+under reduced motion.
+
+Beside the grids, the same share season by season, and what the second night
+costs a team in points, one dot a season with its margin of error and a line
+for each ten seasons. Below them, three cards that do not move: the cost by
+trip (where the team played the night before and where it plays now), the
+same player on a second night, and long absences that begin right after the
+game. Hovering gives the counts; clicking a season chart goes to that season.
+
+It loads `data/back_to_back.json` (about 11 KB), rebuilt with
+`python -m samples.build_back_to_back` from the NBA platform database.
+
+What is counted:
+
+- **The cost to a team.** Each game's home margin is set against what the two
+  teams' season scoring margins and the season's home advantage lead one to
+  expect. Games where only one team is on its second night are compared with
+  games where neither is; when both are, the effect cancels out. The season
+  margins include these games, so the cost is, if anything, understated.
+- **Who sat out.** Of the regulars who played a team's first night, the share
+  with no box-score line on the second.
+- **The same player.** Regulars with 24+ minutes over 41+ games: his second
+  nights against his own games after one day off, in the same season and at
+  the same kind of venue, weighted by how many games each pair has. Margins of
+  error come from drawing player-seasons again at random 300 times.
+- **Long absences.** The database records no injuries. An absence of 3 or
+  more, or 10 or more, team games that begins right after a game stands in for
+  one.
+
+Checks, each of which stops the build: games per season equal `core.games`,
+two team-games a game; second nights (15,839) equal a separate count in the
+database; "played the second night" counted two ways agrees (75,147 of 79,570
+first nights); for all 12,786 one-team player-seasons, the games before his
+first, the games played and the games missed after them add up to the team's
+season.
+
+Things to know before quoting it:
+
+- **The cost**: about 1.8 points against a rested opponent over all thirty
+  seasons (margin of error about 0.2). By ten seasons: 1.6, 1.7, 2.2. Single
+  seasons have a margin of about 1.0 to 1.7 points, so compare periods.
+- **Who sat out**: among the top scorers, about 3 in 100 in the first ten
+  seasons and 13 in the last ten (16.6% in 2025-26); among other regulars, from
+  about 3 to 10 in 100. The gap between the two opened from 2012-13.
+- **The trip**: home then away costs most (2.4 points), away then away least
+  (1.3), all thirty seasons. Charest and others (2021) found the same order in
+  win shares.
+- **The same player** barely changes: true shooting 0.4 points lower, a few
+  rebounds and assists fewer in a hundred minutes, minutes about the same. His
+  plus-minus is 1.0 point worse a game, because the whole lineup is tired.
+- **Injuries: no clear signal, and a reason to be careful.** A long absence
+  begins after a second night about as often as after a game with one day off
+  (ratio 1.01 for 10+ games over all seasons, 95% range 0.88 to 1.16). The
+  latest ten seasons sit below 1 (0.83), but more regulars sit out the second
+  night now (10.2% against 3.2%): those at risk are rested, so those who play
+  are healthier. Yu and Hu (2026) describe this bias; Krishna, Lychagin and
+  McLean (2026) find that more work does raise injury risk. The league's 2024
+  report and Teramoto and others (2017) found no rise. The two 2026 papers are
+  working papers.
+- **Schedules changed**: about 20 second nights a team a season until 2015-16,
+  about 14 since 2017-18, 10.5 in 2019-20 (a season cut short).
+- The "tired team won" column in the table has no adjustment: such teams are
+  more often away, so it mixes in home court.
+- New figures, not in `spec.md`: they need the Spec Lead's OK and a
+  reconciliation test before going further.
+
 Samples 8, 9 and 10 share one drawing helper, `anim/mountain3d.js`. A sample asks for
 it with a first line `<!-- needs: mountain3d.js -->`; `page_builder.py` puts the
 page together.

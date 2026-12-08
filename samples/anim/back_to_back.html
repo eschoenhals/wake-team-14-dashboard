@@ -1,0 +1,292 @@
+<style>
+  .top { display: flex; align-items: baseline; gap: 14px; margin: 0 0 6px; flex-wrap: wrap; }
+  .top .season { font-size: 30px; font-weight: 700; line-height: 1.1; }
+  .row { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; }
+  .left { flex: 1 1 500px; min-width: 330px; }
+  .right { flex: 1 1 460px; min-width: 330px; }
+  h3 { font-size: 14.5px; font-weight: 600; margin: 4px 0 2px; }
+  .sub { color: #6B7480; font-size: 13px; margin: 0 0 6px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; color: #6B7480; font-size: 13px; margin: 2px 0 4px; }
+  .legend i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .legend b { display: inline-block; width: 18px; height: 0; border-top: 2px solid; margin-right: 6px; vertical-align: 3px; }
+  .cards { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid #ECEEF1; }
+  .card { flex: 1 1 320px; min-width: 300px; }
+  .card p.say { font-size: 13px; color: #6B7480; margin: 6px 0 0; line-height: 1.45; }
+  .perf { border-collapse: collapse; font-size: 13px; width: 100%; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .perf th, .perf td { padding: 3px 6px; border-bottom: 1px solid #ECEEF1; text-align: right; }
+  .perf th { color: #8A929B; font-weight: 600; font-size: 12px; }
+  .perf th:first-child, .perf td:first-child { text-align: left; }
+  .perf td.k { font-weight: 700; }
+  details { margin-top: 10px; color: #6B7480; font-size: 13.5px; }
+  details ul { margin: 6px 0 0; padding-left: 20px; max-width: 900px; line-height: 1.5; }
+  #table { border-collapse: collapse; margin-top: 6px; font-size: 13px; color: #1F2933; font-variant-numeric: tabular-nums; }
+  #table th, #table td { padding: 3px 10px; border-bottom: 1px solid #ECEEF1; text-align: right; }
+  #table th:first-child, #table td:first-child { text-align: left; }
+  #tip { position: fixed; display: none; background: #fff; border: 1px solid #DDE1E6; border-radius: 6px; padding: 6px 10px;
+         font-size: 13px; line-height: 1.45; box-shadow: 0 2px 8px rgba(31,41,51,.12); pointer-events: none; z-index: 5; max-width: 320px; }
+  svg .hit { cursor: pointer; }
+</style>
+<div class="wrap">
+  <p class="headline" id="head"></p>
+  <p class="caption" id="cap"></p>
+  <div class="top"><span class="season" id="season"></span><span class="note" id="note"></span></div>
+  <div class="row">
+    <div class="left">
+      <h3>Of every 100 players who played the first night, how many sat out the second</h3>
+      <div class="legend"><span><i style="background:#C9D9EC"></i>Played the second night too</span><span><i style="background:#D9670A"></i>Sat it out</span></div>
+      <svg id="dots" viewBox="0 0 520 300" role="img" aria-label="Two grids of 100 dots, for the thirty top scorers and for the other regulars. Each orange dot is one in a hundred who played the first night of a back-to-back and sat out the second. As the seasons play, more dots turn orange, faster among the top scorers."></svg>
+    </div>
+    <div class="right">
+      <h3>Sat out the second night, season by season</h3>
+      <div class="legend"><span><b style="border-color:#1F5FA8"></b>The thirty top scorers</span><span><b style="border-color:#1F2933;border-top-style:dashed"></b>Other regulars</span></div>
+      <svg id="sat" viewBox="0 0 520 150" role="img" aria-label="Line chart: the share who sat out the second night, for the thirty top scorers and for the other regulars, 1996-97 to 2025-26."></svg>
+      <h3 style="margin-top:10px">What the second night costs a team, in points</h3>
+      <p class="sub">Against an opponent who is rested, compared with what the two teams' season form and home court lead one to expect · dot: one season, with its margin of error · line: the ten-season average</p>
+      <svg id="cost" viewBox="0 0 520 160" role="img" aria-label="Chart: points a team on its second night falls short of expectation against a rested opponent, one dot a season with its margin of error, and a line for each ten-season average."></svg>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="card">
+      <h3>Where the team slept: the cost by trip</h3>
+      <p class="sub">Points short against a rested opponent, all thirty seasons · first night, then second night</p>
+      <svg id="trips" viewBox="0 0 340 150" role="img" aria-label="Bar chart: the points a team on its second night falls short, by where it played the night before and where it plays now."></svg>
+      <p class="say" id="trips-say"></p>
+    </div>
+    <div class="card">
+      <h3>The same player on a second night</h3>
+      <p class="sub" id="perf-sub"></p>
+      <table class="perf" id="perf"></table>
+      <p class="say" id="perf-say"></p>
+    </div>
+    <div class="card">
+      <h3>Long absences that begin right after the game</h3>
+      <p class="sub">Second night against a game after one day off: how many times as often an absence begins · 1 means just as often</p>
+      <div class="legend"><span><svg style="display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:6px" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="#1F5FA8"/></svg>10 or more team games</span><span><svg style="display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:6px" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4" fill="#fff" stroke="#1F2933" stroke-width="1.5"/></svg>3 or more</span></div>
+      <svg id="after" viewBox="0 0 340 150" role="img" aria-label="Dot chart with error bars: for each ten seasons, how many times as often a long absence begins after a second night as after a game with one day off."></svg>
+      <p class="say" id="after-say"></p>
+    </div>
+  </div>
+  <div class="controls">
+    <button id="play">Play</button>
+    <input type="range" id="slider" aria-label="Season">
+  </div>
+  <details><summary>How to read this, and what published studies say</summary><ul id="how"></ul></details>
+  <details><summary>Show the numbers</summary><table id="table"></table></details>
+  <div id="tip"></div>
+</div>
+<script>
+const R = DATA.b2b, SEASONS = R.seasons, COUNT = SEASONS.length, S = R.season, ERA = R.eras, ALL = ERA[ERA.length - 1];
+const PLAYED = [201, 217, 236], SAT = [217, 103, 10];          // #C9D9EC and #D9670A
+const pct = (v, d) => (100 * v).toFixed(d === undefined ? 1 : d) + '%';
+const sat = (s, k) => 1 - S[s][k + '_played'] / S[s][k + '_first'];
+const pts = v => v.toFixed(1);
+const at = (f, pos) => { const i = Math.floor(pos + 1e-9), j = Math.min(i + 1, COUNT - 1); return lerp(f(i), f(j), ease(pos - i)); };
+const last = COUNT - 1;
+let player = null, lastPos = last;
+
+// ---- The box that follows the pointer.
+const tipBox = $('tip');
+function tip(ev, html) {
+  tipBox.innerHTML = html; tipBox.style.display = 'block';
+  tipBox.style.left = Math.min(ev.clientX + 14, window.innerWidth - tipBox.offsetWidth - 8) + 'px';
+  tipBox.style.top = Math.max(8, ev.clientY - tipBox.offsetHeight - 10) + 'px';
+}
+const untip = () => { tipBox.style.display = 'none'; };
+const goTo = s => { const sl = $('slider'); sl.value = s; sl.dispatchEvent(new Event('input')); };
+
+// ---- The two grids of 100.
+const dots = $('dots'), GRIDS = [['star', 'The thirty top scorers', 20], ['other', 'Other regulars', 280]], GAP = 22;
+const cells = {}, counts = {};
+GRIDS.forEach(([k, name, x0]) => {
+  svg('text', { x: x0, y: 16, 'font-size': 14, 'font-weight': 600, fill: C.text }, dots, name);
+  cells[k] = [];
+  for (let i = 0; i < 100; i++) {
+    cells[k].push(svg('circle', { cx: x0 + 9 + (i % 10) * GAP, cy: 38 + Math.floor(i / 10) * GAP, r: 8.5 }, dots));
+  }
+  counts[k] = svg('text', { x: x0, y: 286, 'font-size': 14, fill: C.muted }, dots);
+  const hit = svg('rect', { x: x0 - 4, y: 24, width: 10 * GAP + 4, height: 10 * GAP + 4, fill: 'transparent' }, dots);
+  hit.addEventListener('pointermove', ev => {
+    const s = Math.round(lastPos), x = S[s];
+    tip(ev, '<b>' + name + '</b> · ' + SEASONS[s] + '<br>Played a first night: ' + commas(x[k + '_first']) + ' times<br>Played the second night too: '
+      + commas(x[k + '_played']) + ' (' + pct(1 - sat(s, k)) + ')<br>Sat it out: ' + commas(x[k + '_first'] - x[k + '_played']) + ' (' + pct(sat(s, k)) + ')'
+      + '<br><span style="color:#6B7480">In ' + SEASONS[0] + ': ' + pct(sat(0, k)) + ' sat it out</span>');
+  });
+  hit.addEventListener('pointerleave', untip);
+});
+function drawDots(pos) {
+  GRIDS.forEach(([k]) => {
+    // dots that sat out, counted from the last one back; whole dots on a season, a dot changing color between two
+    const n = Math.abs(pos - Math.round(pos)) < 1e-6 ? Math.round(100 * sat(Math.round(pos), k)) : 100 * at(s => sat(s, k), pos);
+    cells[k].forEach((c, i) => {
+      const f = clamp(n - (99 - i), 0, 1);
+      c.setAttribute('fill', 'rgb(' + PLAYED.map((v, m) => Math.round(lerp(v, SAT[m], f))).join(',') + ')');
+    });
+    const r = Math.round(100 * sat(Math.round(pos), k));
+    counts[k].innerHTML = '<tspan font-weight="700" fill="#1F2933" font-size="20">' + r + '</tspan> in 100 sat it out';
+  });
+}
+
+// ---- Season charts: a shared x axis.
+const X0 = 46, X1 = 508, TX = s => X0 + s / (COUNT - 1) * (X1 - X0);
+function axisX(el, y) {
+  [0, SEASONS.indexOf('2006-07'), SEASONS.indexOf('2016-17'), last].forEach(s =>
+    svg('text', { x: TX(s), y, 'font-size': 11, fill: C.dim, 'text-anchor': s === 0 ? 'start' : s === last ? 'end' : 'middle' }, el, SEASONS[s]));
+}
+function hover(el, y0, y1, html) {
+  const hit = svg('rect', { x: X0 - 8, y: y0, width: X1 - X0 + 16, height: y1 - y0, fill: 'transparent', class: 'hit' }, el);
+  const sOf = ev => { const b = el.getBoundingClientRect(), x = (ev.clientX - b.left) / b.width * 520; return clamp(Math.round((x - X0) / (X1 - X0) * (COUNT - 1)), 0, last); };
+  hit.addEventListener('pointermove', ev => tip(ev, html(sOf(ev)) + '<br><span style="color:#6B7480">Click to go to this season</span>'));
+  hit.addEventListener('pointerleave', untip);
+  hit.addEventListener('click', ev => goTo(sOf(ev)));
+}
+
+// sat out, season by season
+const sv = $('sat'), SY = v => 124 - v / 0.25 * 112;
+[0, 0.10, 0.20].forEach(v => {
+  svg('line', { x1: X0, x2: X1, y1: SY(v), y2: SY(v), stroke: C.grid }, sv);
+  svg('text', { x: X0 - 6, y: SY(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: C.dim }, sv, pct(v, 0));
+});
+const path = (f, Y) => S.map((_, s) => (s ? 'L' : 'M') + TX(s).toFixed(1) + ' ' + Y(f(s)).toFixed(1)).join(' ');
+svg('path', { d: path(s => sat(s, 'other'), SY), fill: 'none', stroke: C.text, 'stroke-width': 1.5, 'stroke-dasharray': '5 3' }, sv);
+svg('path', { d: path(s => sat(s, 'star'), SY), fill: 'none', stroke: C.accent, 'stroke-width': 2 }, sv);
+axisX(sv, 144);
+const satMark = svg('line', { y1: SY(0.25), y2: SY(0) + 3, stroke: C.text, 'stroke-width': 1 }, sv);
+const satDots = ['star', 'other'].map(k => svg('circle', { r: 4.5, fill: k === 'star' ? C.accent : C.text, stroke: '#fff', 'stroke-width': 2 }, sv));
+hover(sv, 0, 132, s => '<b>' + SEASONS[s] + '</b><br>Top scorers who sat out the second night: ' + pct(sat(s, 'star'))
+  + '<br>Other regulars: ' + pct(sat(s, 'other')));
+
+// the cost to a team
+const cv = $('cost'), CY = v => 134 - v / 5 * 124;
+[0, 1, 2, 3, 4].forEach(v => {
+  svg('line', { x1: X0, x2: X1, y1: CY(v), y2: CY(v), stroke: C.grid }, cv);
+  svg('text', { x: X0 - 6, y: CY(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: C.dim }, cv, v === 0 ? '0' : '−' + v);
+});
+const costDots = S.map((x, s) => {
+  const lo = -x.cost - 1.96 * x.se, hi = -x.cost + 1.96 * x.se;
+  svg('line', { x1: TX(s), x2: TX(s), y1: CY(clamp(lo, 0, 5)), y2: CY(clamp(hi, 0, 5)), stroke: C.neutral, 'stroke-width': 1.5 }, cv);
+  return svg('circle', { cx: TX(s), cy: CY(-x.cost), r: 3.5, fill: C.text }, cv);
+});
+ERA.slice(0, 3).forEach(e => {
+  const a = SEASONS.indexOf(String(e.from - 1) + '-' + String(e.from).slice(2)), b = SEASONS.indexOf(String(e.to - 1) + '-' + String(e.to).slice(2));
+  svg('line', { x1: TX(a) - 4, x2: TX(b) + 4, y1: CY(-e.cost), y2: CY(-e.cost), stroke: C.accent, 'stroke-width': 2.5 }, cv);
+  svg('text', { x: TX(a) - 2, y: CY(-e.cost) + 16, 'font-size': 12, 'font-weight': 600, fill: C.accent,
+    stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, cv, 'avg −' + pts(-e.cost));
+});
+axisX(cv, 154);
+const costRing = svg('circle', { r: 6.5, fill: 'none', stroke: C.text, 'stroke-width': 1.5 }, cv);
+hover(cv, 0, 140, s => '<b>' + SEASONS[s] + '</b><br>A team on its second night against a rested opponent: '
+  + signed(S[s].cost, 1) + ' points against expectation (± ' + pts(1.96 * S[s].se) + ')<br>' + commas(S[s].n) + ' such games · '
+  + S[s].per_team + ' second nights a team');
+
+// ---- The three cards.
+function trips() {
+  const el = $('trips'), T = ALL.trips, rows = [['home_away', 'Home, then away'], ['away_home', 'Away, then home'],
+    ['home_home', 'Home, then home'], ['away_away', 'Away, then away']];
+  const BX = 128, BW = v => v / 3 * 170;
+  rows.forEach(([k, name], r) => {
+    const y = 10 + r * 32, v = -T[k].cost;
+    svg('text', { x: BX - 8, y: y + 13, 'text-anchor': 'end', 'font-size': 13, fill: C.text }, el, name);
+    svg('rect', { x: BX, y, width: BW(v), height: 18, rx: 3, fill: k === 'home_away' ? C.accent : C.neutral }, el);
+    svg('text', { x: BX + BW(v) + 6, y: y + 13, 'font-size': 13, 'font-weight': 600, fill: C.text }, el, '−' + pts(v));
+    const hit = svg('rect', { x: 0, y: y - 4, width: 340, height: 28, fill: 'transparent' }, el);
+    hit.addEventListener('pointermove', ev => tip(ev, '<b>' + name + '</b>, all thirty seasons<br>' + signed(T[k].cost, 1) + ' points against expectation (± '
+      + pts(1.96 * T[k].se) + ')<br>' + commas(T[k].n) + ' games'));
+    hit.addEventListener('pointerleave', untip);
+  });
+  svg('text', { x: BX, y: 142, 'font-size': 11, fill: C.dim }, el, 'Each ± about ' + pts(1.96 * T.away_away.se) + ' to ' + pts(1.96 * T.home_home.se) + ' points');
+  $('trips-say').textContent = 'Flying out after a home game costs most (' + signed(T.home_away.cost, 1) + '); two road games in a row cost least ('
+    + signed(T.away_away.cost, 1) + '), perhaps because the trip between them is often short.';
+}
+function perf() {
+  const P = ALL.perf, N = ERA[2].perf;
+  $('perf-sub').textContent = 'Regulars with ' + R.reg_min + '+ minutes over 41+ games, at the same kind of venue (home or away), second night against one day off · '
+    + commas(P.player_seasons) + ' player-seasons, ' + commas(P.games) + ' second nights';
+  const rows = [['minutes', 'Minutes', v => v.toFixed(1), v => signed(v, 1)], ['pts', 'Points', v => v.toFixed(1), v => signed(v, 1)],
+    ['ts', 'True shooting', v => pct(v), v => signed(100 * v, 1) + ' pts'], ['reb36', 'Rebounds per 36 min', v => v.toFixed(2), v => signed(v, 2)],
+    ['ast36', 'Assists per 36 min', v => v.toFixed(2), v => signed(v, 2)], ['tov36', 'Turnovers per 36 min', v => v.toFixed(2), v => signed(v, 2)],
+    ['pm', 'Plus-minus a game', v => signed(v, 1), v => signed(v, 1)]];
+  const real = m => Math.abs(m.diff) > 1.96 * m.se;
+  $('perf').innerHTML = '<tr><th></th><th>One day off</th><th>Second night, change</th><th>' + ERA[2].name.slice(0, 7) + ' on</th></tr>'
+    + rows.map(([k, name, f, g]) => '<tr title="' + name + ': ' + g(P[k].diff) + ' ± ' + g(1.96 * P[k].se).replace(/^\+/, '') + ' over all seasons">'
+      + '<td>' + name + '</td><td>' + f(P[k].base) + '</td><td class="' + (real(P[k]) ? 'k' : '') + '">' + g(P[k].diff) + '</td><td class="'
+      + (real(N[k]) ? 'k' : '') + '">' + g(N[k].diff) + '</td></tr>').join('');
+  $('perf-say').textContent = 'In bold: larger than the margin of error. His own numbers barely move: about ' + signed(100 * P.ts.diff, 1)
+    + ' points of true shooting and a few rebounds and assists in a hundred minutes. His team does about ' + pts(-P.pm.diff)
+    + ' points worse while he is on the floor, because the whole lineup is tired.';
+}
+function after() {
+  const el = $('after'), AX0 = 132, AX1 = 330, AX = v => AX0 + (v - 0.6) / 1.1 * (AX1 - AX0);
+  [0.6, 1, 1.4, 1.7].forEach(v => svg('text', { x: AX(v), y: 146, 'text-anchor': 'middle', 'font-size': 11, fill: C.dim }, el, v.toFixed(1)));
+  svg('line', { x1: AX(1), x2: AX(1), y1: 4, y2: 134, stroke: C.dim, 'stroke-dasharray': '3 3' }, el);
+  ERA.forEach((e, r) => {
+    const y = 18 + r * 32;
+    svg('text', { x: AX0 - 10, y: y + 4, 'text-anchor': 'end', 'font-size': 12.5, fill: C.text, 'font-weight': r === 3 ? 600 : 400 }, el, e.name);
+    [['3', -6], ['10', 6]].forEach(([n, dy]) => {
+      const a = e.after[n];
+      svg('line', { x1: AX(clamp(a.lo, 0.6, 1.7)), x2: AX(clamp(a.hi, 0.6, 1.7)), y1: y + dy, y2: y + dy, stroke: n === '10' ? C.accent : C.text, 'stroke-width': 1.5 }, el);
+      svg('circle', n === '10' ? { cx: AX(a.ratio), cy: y + dy, r: 4.5, fill: C.accent } : { cx: AX(a.ratio), cy: y + dy, r: 4, fill: '#fff', stroke: C.text, 'stroke-width': 1.5 }, el);
+    });
+    const hit = svg('rect', { x: 0, y: y - 14, width: 340, height: 28, fill: 'transparent' }, el);
+    hit.addEventListener('pointermove', ev => tip(ev, '<b>' + e.name + '</b>' + ['10', '3'].map(n => { const a = e.after[n];
+      return '<br>Absence of ' + n + '+ games begins: ' + (1000 * a.second.began / a.second.games).toFixed(1) + ' per 1,000 second nights, '
+        + (1000 * a.one.began / a.one.games).toFixed(1) + ' per 1,000 games after a day off · ratio ' + a.ratio.toFixed(2) + ' (95%: '
+        + a.lo.toFixed(2) + ' to ' + a.hi.toFixed(2) + ')'; }).join('')));
+    hit.addEventListener('pointerleave', untip);
+  });
+  const now = ERA[2].after['10'], old = ERA[0].after['10'];
+  $('after-say').textContent = 'No clear rise: every range crosses 1. The latest ten seasons even sit below it (' + now.ratio.toFixed(2)
+    + '), but that is not proof the second night is safe: fewer regulars play it now (' + pct(1 - (S.slice(-10).reduce((a, x) => a + x.other_played + x.star_played, 0)
+    / S.slice(-10).reduce((a, x) => a + x.other_first + x.star_first, 0))) + ' sat out, against ' + pct(1 - (S.slice(0, 10).reduce((a, x) => a + x.other_played + x.star_played, 0)
+    / S.slice(0, 10).reduce((a, x) => a + x.other_first + x.star_first, 0))) + ' in the first ten seasons). Those most at risk are rested, so those who play are the healthier ones.';
+}
+
+// ---- Words and the table.
+function words() {
+  const pooled = k => { const a = S.slice(0, 10), b = S.slice(-10), f = g => 1 - g.reduce((t, x) => t + x[k + '_played'], 0) / g.reduce((t, x) => t + x[k + '_first'], 0); return [f(a), f(b)]; };
+  const [s0, s1] = pooled('star');
+  $('head').textContent = 'A team on the second night of a back-to-back falls about ' + pts(-ALL.cost) + ' points short against a rested opponent, '
+    + 'and more of its stars sit the night out: ' + Math.round(100 * s0) + ' in 100 in the first ten seasons, ' + Math.round(100 * s1) + ' in the last ten.';
+  $('cap').textContent = 'Regular seasons ' + SEASONS[0] + ' to ' + SEASONS[last] + ' · a second night is a game the team plays the day after another · '
+    + 'regulars: ' + R.reg_min + '+ minutes a game over ' + R.reg_games + '+ games · top scorers: the season\'s thirty with the most points a game, as in sample 14';
+  $('how').innerHTML = [
+    'A team is on the second night of a back-to-back when it also played the day before. A player "played the first night" when he has a line in that box score.',
+    'The cost to a team: each game\'s home margin is set against what the two teams\' season scoring margins and the season\'s home advantage lead one to expect. '
+      + 'Games where only one team is on its second night are compared with games where neither is. When both are, the effect cancels out. '
+      + 'The season margins include these games, so the cost is, if anything, a little understated.',
+    'The same player: his second nights are compared with his own games after one day off, in the same season and at the same kind of venue, so who he is and how good he is drop out.',
+    'Long absences: the database records no injuries. An absence of 3 or more, or 10 or more, team games that begins right after a game stands in for one. '
+      + 'It also catches suspensions and personal reasons, and misses injuries that cost only a game or two.',
+    'Published studies agree that the second night costs a team: Esteves and others (2021) found teams win less often on it than after one day off, '
+      + 'and Charest and others (2021) found the trip matters, with home-then-away the hardest, as here.',
+    'On injuries they disagree, and for the reason shown in the third card. The league\'s 2024 report (by IQVIA, sent to teams, not published) and '
+      + 'Teramoto and others (2017) found no rise on second nights or from back-to-backs alone. Yu and Hu (2026) show that resting players at risk makes '
+      + 'playing look safer than it is, and Krishna, Lychagin and McLean (2026), using games where a teammate was out, find that more work does raise injury risk. '
+      + 'Both are working papers, not yet reviewed.',
+    'Schedules changed: about 20 second nights a team a season until 2015-16, about 14 since the league cut back-to-backs from 2017-18 (fewer still in 2019-20, a season cut short).',
+  ].map(t => '<li>' + t + '</li>').join('');
+  $('table').innerHTML = '<tr><th>Season</th><th>Games</th><th>Second nights a team</th><th>Cost to a team, points</th><th>± margin</th>'
+    + '<th>Tired team won (no adjustment)</th><th>Top scorers: first nights</th><th>sat out second</th><th>Other regulars: first nights</th><th>sat out second</th></tr>'
+    + SEASONS.map((label, s) => { const x = S[s]; return '<tr><td>' + label + '</td><td>' + commas(x.games) + '</td><td>' + x.per_team + '</td><td>'
+      + signed(x.cost, 1) + '</td><td>' + pts(1.96 * x.se) + '</td><td>' + pct(x.won) + '</td><td>' + commas(x.star_first) + '</td><td>' + pct(sat(s, 'star'))
+      + '</td><td>' + commas(x.other_first) + '</td><td>' + pct(sat(s, 'other')) + '</td></tr>'; }).join('');
+}
+
+function render(pos) {
+  lastPos = pos;
+  const s = Math.round(pos), x = S[s];
+  drawDots(pos);
+  $('season').textContent = SEASONS[s];
+  satMark.setAttribute('x1', TX(pos)); satMark.setAttribute('x2', TX(pos));
+  satDots.forEach((d, k) => { const key = k ? 'other' : 'star'; d.setAttribute('cx', TX(pos)); d.setAttribute('cy', SY(at(t => sat(t, key), pos))); });
+  costDots.forEach((d, k) => d.setAttribute('fill', k === s ? C.text : C.neutral));
+  costRing.setAttribute('cx', TX(s)); costRing.setAttribute('cy', CY(-x.cost));
+  const playing = !!player && player.playing();
+  $('note').textContent = x.per_team + ' second nights a team · cost ' + signed(x.cost, 1) + ' points (± ' + pts(1.96 * x.se) + ')'
+    + (SEASONS[s] === '2019-20' ? ' · a season cut short' : '') + (pos >= last && !playing ? ' · The button below plays it again from ' + SEASONS[0] + '.' : '');
+}
+
+words(); trips(); perf(); after();
+player = makePlayer({ count: COUNT, button: $('play'), slider: $('slider'), stepMs: 700, render });
+// Like samples 11 to 14, it starts playing on its own (reduced motion: the finished frame).
+if (!REDUCED) player.play();
+</script>
