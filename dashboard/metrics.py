@@ -134,3 +134,67 @@ FROM seasons
 LEFT JOIN shares USING (year)
 ORDER BY seasons.year
 """
+
+
+def home_win_share(
+    engine: sqlalchemy.Engine, first_season: int = 1985, last_season: int = 2022
+) -> pd.DataFrame:
+    """Share of games the home team won, one row per season (question 4).
+
+    Games won by the home team ÷ all games, over regular-season games only
+    (spec.md, Metric definitions). Seasons are named by their start year: 1985
+    is "1985-86".
+
+    Columns: `season` ("1985-86"), `games` (games counted), `home_wins` (games
+    the home team won) and `home_win_share` (home_wins / games, 0.654 for
+    65.4%). Every season from first_season to last_season has a row, oldest
+    first; a season with no regular-season games on file (2012-13) keeps its
+    row with empty values, so the trend line shows it as a gap.
+    """
+    return read_sql(engine, HOME_WIN_SHARE_SQL, {"first": first_season, "last": last_season})
+
+
+def home_margin(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
+    """How many points playing at home is worth (question 5).
+
+    The average of home points minus road points, over regular-season games
+    only (spec.md, Metric definitions). One row for the season; `season_start`
+    is the year the season starts, 2022 for 2022-23.
+
+    Columns: `games` (games counted) and `home_margin` (average points, 2.5).
+    """
+    return read_sql(
+        engine,
+        """
+        SELECT COUNT(*) AS games,
+               AVG(pts_home - pts_away) AS home_margin
+        FROM game
+        WHERE season_type = 'Regular Season'
+          AND RIGHT(season_id, 4) = :season
+        """,
+        {"season": str(season_start)},
+    )
+
+
+# Same season frame as the three-point share: every season in the range, so a
+# season with no regular-season games (2012-13) keeps its row with empty values.
+HOME_WIN_SHARE_SQL = """
+WITH seasons AS (
+    SELECT generate_series(CAST(:first AS int), CAST(:last AS int)) AS year
+),
+shares AS (
+    SELECT CAST(RIGHT(season_id, 4) AS int) AS year,
+           COUNT(*) AS games,
+           COUNT(*) FILTER (WHERE wl_home = 'W') AS home_wins
+    FROM game
+    WHERE season_type = 'Regular Season'
+    GROUP BY 1
+)
+SELECT seasons.year || '-' || RIGHT(CAST(seasons.year + 1 AS text), 2) AS season,
+       shares.games,
+       shares.home_wins,
+       CAST(shares.home_wins AS float) / shares.games AS home_win_share
+FROM seasons
+LEFT JOIN shares USING (year)
+ORDER BY seasons.year
+"""
