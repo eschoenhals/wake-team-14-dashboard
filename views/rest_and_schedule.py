@@ -30,19 +30,6 @@ def load_per_team(first_season, last_season):
     return metrics.back_to_backs_per_team(db.get_engine(), first_season, last_season)
 
 
-def trend_title(on_file):
-    """What the line shows over the chosen seasons: rose, fell, held, or one season."""
-    first, last = on_file.iloc[0], on_file.iloc[-1]
-    then = charts.fmt(first["back_to_backs_per_team"], "decimal")
-    now = charts.fmt(last["back_to_backs_per_team"], "decimal")
-    if len(on_file) == 1:
-        return f"Back-to-backs were {now} per team in {last['season']}"
-    if then == now:
-        return f"Back-to-backs were {now} per team in both {first['season']} and {last['season']}"
-    moved = "rose" if last["back_to_backs_per_team"] > first["back_to_backs_per_team"] else "fell"
-    return f"Back-to-backs {moved} from {then} to {now} per team"
-
-
 cost = load_cost()
 drops = load_drops()
 trend = load_per_team(FIRST_SEASON, LATEST_SEASON)  # all seasons: the takeaway and tiles
@@ -126,23 +113,14 @@ with scoring_column:
     venue_bars(drops, "scoring_drop")
 
 # Question 8: back-to-backs season by season. The slider changes this part only.
-seasons = trend["season"].tolist()
-start, end = st.sidebar.select_slider(
-    "Season range", options=seasons, value=(seasons[0], seasons[-1])
-)
-chosen = load_per_team(int(start[:4]), int(end[:4]))  # "2013-14" starts in 2013
-on_file = chosen.dropna(subset=["back_to_backs_per_team"])
-
-if on_file.empty:
-    charts.nothing_to_show(start if start == end else f"{start} to {end}")
-else:
-    caption = (
-        f"regular season, {start} to {end}; team games played the day after "
+charts.season_range_trend(
+    trend["season"].tolist(), load_per_team, "back_to_backs_per_team", kind="decimal",
+    note=(
+        "regular season, {seasons}; team games played the day after "
         "that team's previous game / all team games x 82, by season"
-    )
-    # Say so when the title's figures cover fewer seasons than were chosen.
-    for season in chosen.loc[chosen["back_to_backs_per_team"].isna(), "season"]:
-        caption += f"; {season} has no games on file"
-    charts.headline(trend_title(on_file), caption)
-    fig = charts.trend_line(chosen, "season", "back_to_backs_per_team", kind="decimal")
-    charts.show(charts.mark_unusual_seasons(fig, chosen, "season", "back_to_backs_per_team"))
+    ),
+    was=lambda figure: f"Back-to-backs were {figure} per team",
+    moved=lambda rose, then, now: (
+        f"Back-to-backs {'rose' if rose else 'fell'} from {then} to {now} per team"
+    ),
+)
