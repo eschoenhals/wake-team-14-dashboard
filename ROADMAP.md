@@ -54,5 +54,6 @@ belongs to, and each review adds one line below.
 | T19 | 4 | Season range slider on Home court and Rest and schedule | AC-2 | `test_ac2_home_court_slider_keeps_2022_figures`, `test_ac2_rest_slider_keeps_2022_figures` | T13, T14, T18 | eschoenhals |
 | T20 | 5 | Style-rule pass on every screen | Task criteria: every style rule in `design.md` holds; a filter that leaves no rows shows the "nothing to show" note | Tests: none new; the full suite stays green | T15, T16, T17, T19 | eschoenhals |
 | T21 | 5 | Delete `mockup.py`, final deploy, live link in README | Task criteria: `mockup.py` is gone; the README's live link opens the app | Tests: none new; the full suite stays green | T20 | eschoenhals |
+| T22 | 6 | Make it yours | Task criteria: `## Make it yours` in `design.md` on `main` says what the team made its own; the app opens on a cover page with the database's name and the stakeholder brief, word for word; the full suite passes | Any new number on screen gets a reconciliation test; the full suite stays green | T20, T21 | benrothstein30 |
 
 Files: data tasks touch `dashboard/metrics.py` and one test file per area (`tests/test_<area>.py`); screen tasks touch `views/<screen>.py` and `streamlit_app.py`.
