@@ -189,6 +189,42 @@ def nothing_to_show(what: str = "these filters") -> None:
     st.info(f"No data for {what}. Widen the filters to see results.")
 
 
+def season_range_trend(
+    seasons: list[str], load, value: str, *, kind: str, note: str, was, moved
+) -> None:
+    """A sidebar season range slider and the trend it controls: headline, note and line.
+
+    load(first_year, last_year) returns one row per season; note has {seasons}
+    where the chosen range goes. was(figure) and moved(rose, then, now, last_season)
+    word the headline for a figure that held and one that changed.
+    """
+    start, end = st.sidebar.select_slider(
+        "Season range", options=seasons, value=(seasons[0], seasons[-1])
+    )
+    chosen = load(int(start[:4]), int(end[:4]))  # "2013-14" starts in 2013
+    on_file = chosen.dropna(subset=[value])
+    if on_file.empty:
+        nothing_to_show(start if start == end else f"{start} to {end}")
+        return
+
+    first, last = on_file.iloc[0], on_file.iloc[-1]
+    then, now = fmt(first[value], kind), fmt(last[value], kind)
+    if len(on_file) == 1:
+        title = f"{was(now)} in {last['season']}"
+    elif then == now:
+        title = f"{was(now)} in both {first['season']} and {last['season']}"
+    else:
+        title = moved(last[value] > first[value], then, now, last["season"])
+
+    note = note.format(seasons=f"{start} to {end}")
+    # Say so when the title's figures cover fewer seasons than were chosen.
+    for season in chosen.loc[chosen[value].isna(), "season"]:
+        note += f"; {season} has no games on file"
+    headline(title, note)
+    fig = trend_line(chosen, "season", value, kind=kind)
+    show(mark_unusual_seasons(fig, chosen, "season", value))
+
+
 def _house(fig: go.Figure, height: int) -> go.Figure:
     fig.update_layout(
         height=height,

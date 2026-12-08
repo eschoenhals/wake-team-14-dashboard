@@ -1,7 +1,7 @@
 """The Rest and schedule screen: what does a back-to-back cost, and how often is one played?
 
-Spec.md questions 6 to 8. The tiles and bars show 2022-23 and the trend shows
-the full range of seasons; the season range slider is a separate Issue (#26).
+Spec.md questions 6 to 8. The season range slider changes the trend and the
+words above it; the takeaway, tiles and bars stay on 2022-23.
 """
 
 import streamlit as st
@@ -26,13 +26,13 @@ def load_drops():
 
 
 @st.cache_data(ttl=600)
-def load_per_team():
-    return metrics.back_to_backs_per_team(db.get_engine(), FIRST_SEASON, LATEST_SEASON)
+def load_per_team(first_season, last_season):
+    return metrics.back_to_backs_per_team(db.get_engine(), first_season, last_season)
 
 
 cost = load_cost()
 drops = load_drops()
-trend = load_per_team()
+trend = load_per_team(FIRST_SEASON, LATEST_SEASON)  # all seasons: the takeaway and tiles
 if cost.empty or drops.empty or trend.dropna(subset=["back_to_backs_per_team"]).empty:
     charts.nothing_to_show("rest and schedule")
     st.stop()
@@ -58,7 +58,6 @@ road_points = charts.fmt(road_cost, "decimal")
 home_points = charts.fmt(home_cost, "decimal")
 home_shooting = charts.fmt(drops_by_venue.loc["Home", "shooting_drop"], "decimal")
 first_per_team = charts.fmt(first["back_to_backs_per_team"], "decimal")
-latest_per_team = charts.fmt(latest["back_to_backs_per_team"], "decimal")
 fewer = latest["back_to_backs_per_team"] < first["back_to_backs_per_team"]
 
 
@@ -113,11 +112,15 @@ with scoring_column:
     st.markdown("**Scoring drop** (points)")
     venue_bars(drops, "scoring_drop")
 
-charts.headline(
-    f"Back-to-backs {'fell' if fewer else 'rose'} from {first_per_team} "
-    f"to {latest_per_team} per team",
-    f"regular season, {first['season']} to {latest['season']}; team games played the day after "
-    "that team's previous game / all team games x 82, by season",
+# Question 8: back-to-backs season by season. The slider changes this part only.
+charts.season_range_trend(
+    trend["season"].tolist(), load_per_team, "back_to_backs_per_team", kind="decimal",
+    note=(
+        "regular season, {seasons}; team games played the day after "
+        "that team's previous game / all team games x 82, by season"
+    ),
+    was=lambda figure: f"Back-to-backs were {figure} per team",
+    moved=lambda rose, then, now, _: (
+        f"Back-to-backs {'rose' if rose else 'fell'} from {then} to {now} per team"
+    ),
 )
-fig = charts.trend_line(trend, "season", "back_to_backs_per_team", kind="decimal")
-charts.show(charts.mark_unusual_seasons(fig, trend, "season", "back_to_backs_per_team"))

@@ -1,7 +1,7 @@
 """The Home court screen: what playing at home is worth, and is the edge fading?
 
-Spec.md questions 4 and 5. Shown for the full range of seasons; the season
-range slider is a separate Issue (#26).
+Spec.md questions 4 and 5. The season range slider changes the trend and the
+words above it; the takeaway, tiles and margin stay on 2022-23.
 """
 
 import streamlit as st
@@ -16,8 +16,8 @@ st.title("Home court")
 
 # Cached for ten minutes: every viewer shares one answer.
 @st.cache_data(ttl=600)
-def load_home_win_share():
-    return metrics.home_win_share(db.get_engine(), FIRST_SEASON, LATEST_SEASON)
+def load_home_win_share(first_season, last_season):
+    return metrics.home_win_share(db.get_engine(), first_season, last_season)
 
 
 @st.cache_data(ttl=600)
@@ -32,7 +32,16 @@ def load_margin_ten_seasons():
     return comparison.loc[comparison["season_type"] == "Regular Season", "home_margin"].iloc[0]
 
 
-trend = load_home_win_share()
+def home_edge_moved(rose, then, now, last_season):
+    """"Has grown" only for a range that reaches today; "grew" for one in the past."""
+    if last_season.startswith(str(LATEST_SEASON)):
+        verb = "has grown" if rose else "has shrunk"
+    else:
+        verb = "grew" if rose else "shrank"
+    return f"The home edge {verb} from {then} to {now}"
+
+
+trend = load_home_win_share(FIRST_SEASON, LATEST_SEASON)  # all seasons: the takeaway and tiles
 margin = load_home_margin()
 if trend.dropna(subset=["home_win_share"]).empty or margin.empty:
     charts.nothing_to_show("home court")
@@ -69,14 +78,15 @@ charts.kpi_row([
 ])
 st.caption("Home margin is in points.")
 
-charts.headline(
-    f"The home edge has {direction} from {first_share} to {latest_share}",
-    "games won by the home team / all games, by season",
+# Question 4: the share season by season. The slider changes this part only.
+charts.season_range_trend(
+    trend["season"].tolist(), load_home_win_share, "home_win_share", kind="percent",
+    note="games won by the home team / all games, by season; {seasons}, regular season",
+    was=lambda figure: f"The home win share was {figure}",
+    moved=home_edge_moved,
 )
-fig = charts.trend_line(trend, "season", "home_win_share", kind="percent")
-charts.show(charts.mark_unusual_seasons(fig, trend, "season", "home_win_share"))
 
 charts.headline(
     f"Playing at home was worth {points} points in {latest['season']}",
-    f"average home points minus road points, {games:,} games",
+    f"average home points minus road points, {games:,} games, regular season",
 )
