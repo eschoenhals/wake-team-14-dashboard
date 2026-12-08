@@ -77,6 +77,8 @@ def test_placeholder_password_never_reaches_the_server(tmp_path):
 
 
 def test_app_with_placeholder_password_asks_for_it_without_connecting(tmp_path, monkeypatch):
+    import streamlit as st
+    from streamlit.runtime.secrets import Secrets
     from streamlit.testing.v1 import AppTest
 
     # A fresh copy of the example, password not yet pasted, in an empty folder
@@ -87,6 +89,9 @@ def test_app_with_placeholder_password_asks_for_it_without_connecting(tmp_path, 
         example.replace('host = "datalake.databasevoyager.com"', 'host = "example.invalid"')
     )
     monkeypatch.chdir(tmp_path)
+    # Streamlit remembers the secrets it first reads. Give this test its own copy,
+    # dropped when it ends, so later screen tests do not see the placeholder.
+    monkeypatch.setattr(st, "secrets", Secrets())
     app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=10).run()
     assert not app.exception
     assert "paste the student password" in app.error[0].value
