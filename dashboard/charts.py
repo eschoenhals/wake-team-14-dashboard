@@ -195,8 +195,8 @@ def season_range_trend(
     """A sidebar season range slider and the trend it controls: headline, note and line.
 
     load(first_year, last_year) returns one row per season; note has {seasons}
-    where the chosen range goes. was(figure) and moved(rose, then, now) word the
-    headline for a figure that held and one that changed.
+    where the chosen range goes. was(figure) and moved(rose, then, now, last_season)
+    word the headline for a figure that held and one that changed.
     """
     start, end = st.sidebar.select_slider(
         "Season range", options=seasons, value=(seasons[0], seasons[-1])
@@ -214,7 +214,7 @@ def season_range_trend(
     elif then == now:
         title = f"{was(now)} in both {first['season']} and {last['season']}"
     else:
-        title = moved(last[value] > first[value], then, now)
+        title = moved(last[value] > first[value], then, now, last["season"])
 
     note = note.format(seasons=f"{start} to {end}")
     # Say so when the title's figures cover fewer seasons than were chosen.

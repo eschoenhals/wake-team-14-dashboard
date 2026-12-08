@@ -32,6 +32,15 @@ def load_margin_ten_seasons():
     return comparison.loc[comparison["season_type"] == "Regular Season", "home_margin"].iloc[0]
 
 
+def home_edge_moved(rose, then, now, last_season):
+    """"Has grown" only for a range that reaches today; "grew" for one in the past."""
+    if last_season.startswith(str(LATEST_SEASON)):
+        verb = "has grown" if rose else "has shrunk"
+    else:
+        verb = "grew" if rose else "shrank"
+    return f"The home edge {verb} from {then} to {now}"
+
+
 trend = load_home_win_share(FIRST_SEASON, LATEST_SEASON)  # all seasons: the takeaway and tiles
 margin = load_home_margin()
 if trend.dropna(subset=["home_win_share"]).empty or margin.empty:
@@ -69,17 +78,15 @@ charts.kpi_row([
 ])
 st.caption("Home margin is in points.")
 
-# Question 5: the share season by season. The slider changes this part only.
+# Question 4: the share season by season. The slider changes this part only.
 charts.season_range_trend(
     trend["season"].tolist(), load_home_win_share, "home_win_share", kind="percent",
-    note="games won by the home team / all games, by season; {seasons}",
+    note="games won by the home team / all games, by season; {seasons}, regular season",
     was=lambda figure: f"The home win share was {figure}",
-    moved=lambda rose, then, now: (
-        f"The home edge has {'grown' if rose else 'shrunk'} from {then} to {now}"
-    ),
+    moved=home_edge_moved,
 )
 
 charts.headline(
     f"Playing at home was worth {points} points in {latest['season']}",
-    f"average home points minus road points, {games:,} games",
+    f"average home points minus road points, {games:,} games, regular season",
 )

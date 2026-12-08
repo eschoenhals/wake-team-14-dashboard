@@ -113,6 +113,8 @@ The slider changes the line and the title and caption above it; the takeaway, ti
 +---------+----------------------------------------------------------------+
 ```
 
+The slider changes the line and the title and caption above it; the takeaway, tiles and margin section stay on 2022-23.
+
 ### Rest and schedule (filter: season range)
 
 ```
@@ -141,6 +143,8 @@ The slider changes the line and the title and caption above it; the takeaway, ti
 |         | Q8   line, markers on unusual seasons, gap at 2012-13          |
 +---------+----------------------------------------------------------------+
 ```
+
+The slider changes the line and the title and caption above it; the takeaway, tiles and bars stay on 2022-23.
 
 ### Referees (no filters)
 

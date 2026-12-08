@@ -61,7 +61,7 @@ charts.season_range_trend(
     share["season"].tolist(), load_share, "three_point_share", kind="percent",
     note="Threes attempted / all shots, both teams, by season; {seasons}, regular season",
     was=lambda figure: f"Three-point share was {figure}",
-    moved=lambda rose, then, now: (
+    moved=lambda rose, then, now, _: (
         f"Three-point share {'rose' if rose else 'fell'} from {then} to {now}"
     ),
 )

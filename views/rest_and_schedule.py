@@ -120,7 +120,7 @@ charts.season_range_trend(
         "that team's previous game / all team games x 82, by season"
     ),
     was=lambda figure: f"Back-to-backs were {figure} per team",
-    moved=lambda rose, then, now: (
+    moved=lambda rose, then, now, _: (
         f"Back-to-backs {'rose' if rose else 'fell'} from {then} to {now} per team"
     ),
 )
