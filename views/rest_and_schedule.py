@@ -41,20 +41,21 @@ if cost.empty or drops.empty or trend.dropna(subset=["back_to_backs_per_team"]).
 cost = cost.assign(venue=cost["venue"].str.capitalize())
 drops = drops.assign(venue=drops["venue"].str.capitalize())
 
-by_venue = cost.set_index("venue")
-road_cost, home_cost = by_venue.loc["Road", "cost"], by_venue.loc["Home", "cost"]
-road_games = int(by_venue.loc["Road", "back_to_back_games"])
-home_games = int(by_venue.loc["Home", "back_to_back_games"])
+# One row per venue, so each figure can be looked up by "Road" or "Home".
+cost_by_venue = cost.set_index("venue")
+drops_by_venue = drops.set_index("venue")
 
-shooting = drops.set_index("venue")["shooting_drop"]
-road_shooting = shooting["Road"]
-home_shooting = charts.fmt(shooting["Home"], "decimal")
+road_cost, home_cost = cost_by_venue.loc["Road", "cost"], cost_by_venue.loc["Home", "cost"]
+road_games = int(cost_by_venue.loc["Road", "back_to_back_games"])
+home_games = int(cost_by_venue.loc["Home", "back_to_back_games"])
+road_shooting = drops_by_venue.loc["Road", "shooting_drop"]
 
 played = trend.dropna(subset=["back_to_backs_per_team"])
 first, latest = played.iloc[0], played.iloc[-1]
 
 road_points = charts.fmt(road_cost, "decimal")
 home_points = charts.fmt(home_cost, "decimal")
+home_shooting = charts.fmt(drops_by_venue.loc["Home", "shooting_drop"], "decimal")
 first_per_team = charts.fmt(first["back_to_backs_per_team"], "decimal")
 latest_per_team = charts.fmt(latest["back_to_backs_per_team"], "decimal")
 fewer = latest["back_to_backs_per_team"] < first["back_to_backs_per_team"]
