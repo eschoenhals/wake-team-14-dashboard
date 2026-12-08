@@ -505,3 +505,77 @@ FROM team_shooting
 GROUP BY venue
 ORDER BY venue DESC
 """
+
+
+def fouls_per_game(
+    engine: sqlalchemy.Engine, first_season: int = 1985, last_season: int = 2022
+) -> pd.DataFrame:
+    """Fouls called per game, one row per season (question 11).
+
+    Average of fouls called on both teams, over regular-season games only
+    (spec.md, Metric definitions). Seasons are named by their start year: 1985
+    is "1985-86".
+
+    Columns: `season` ("1985-86"), `games` (games counted) and
+    `fouls_per_game` (home plus road fouls, averaged over the games). Every
+    season from first_season to last_season has a row, oldest first; a season
+    with no regular-season games on file (2012-13) keeps its row with empty
+    values, so the trend line shows it as a gap.
+    """
+    return read_sql(engine, FOULS_PER_GAME_SQL, {"first": first_season, "last": last_season})
+
+
+# Every season in the range (generate_series), joined to the seasons that have
+# regular-season games, so a season with none keeps its row with empty values.
+FOULS_PER_GAME_SQL = """
+WITH seasons AS (
+    SELECT generate_series(CAST(:first AS int), CAST(:last AS int)) AS year
+),
+by_season AS (
+    SELECT CAST(RIGHT(season_id, 4) AS int) AS year,
+           COUNT(*) AS games,
+           AVG(pf_home + pf_away) AS fouls_per_game
+    FROM game
+    WHERE season_type = 'Regular Season'
+    GROUP BY 1
+)
+SELECT seasons.year || '-' || RIGHT(CAST(seasons.year + 1 AS text), 2) AS season,
+       by_season.games,
+       by_season.fouls_per_game
+FROM seasons
+LEFT JOIN by_season USING (year)
+ORDER BY seasons.year
+"""
+
+
+def change_since_1985(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """How much each of the four areas has changed since 1985-86 (question 11).
+
+    (2022-23 value − 1985-86 value) ÷ 1985-86 value, built from the season rows
+    of three_point_share, home_win_share, back_to_backs_per_team and
+    fouls_per_game (spec.md, Metric definitions).
+
+    Columns: `area` ("Three-point share", "Home win share", "Fouls per game",
+    "Back-to-backs per team"), `first_value` (1985-86), `last_value` (2022-23)
+    and `change` (0.931 for +931%). One row per area, in that order.
+    """
+    first, last = "1985-86", "2022-23"
+    areas = [
+        ("Three-point share", three_point_share(engine), "three_point_share"),
+        ("Home win share", home_win_share(engine), "home_win_share"),
+        ("Fouls per game", fouls_per_game(engine), "fouls_per_game"),
+        ("Back-to-backs per team", back_to_backs_per_team(engine), "back_to_backs_per_team"),
+    ]
+    rows = []
+    for area, seasons, column in areas:
+        by_season = seasons.set_index("season")[column]
+        first_value, last_value = float(by_season[first]), float(by_season[last])
+        rows.append(
+            {
+                "area": area,
+                "first_value": first_value,
+                "last_value": last_value,
+                "change": (last_value - first_value) / first_value,
+            }
+        )
+    return pd.DataFrame(rows)
