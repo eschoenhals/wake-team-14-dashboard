@@ -16,6 +16,8 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from dashboard import charts
+from tests.conftest import scalar
+from tests.test_three_pointer import TEAM_GAME_SHARE, season_name
 
 ROOT = Path(__file__).resolve().parent.parent
 UNUSUAL = ["1998-99", "2011-12", "2019-20", "2020-21"]
@@ -123,3 +125,55 @@ def test_ac6_three_pointer_trend_marks_unusual(screen):
     assert len(markers) == 1, "the unusual seasons are not marked"
     assert values(markers[0]["x"]) == UNUSUAL
     assert markers[0]["customdata"] == ["Shortened", "Shortened", "COVID", "COVID"]
+
+
+def test_ac2_three_pointer_slider_keeps_2022_figures(engine):
+    # A fresh app: moving the slider must not disturb the other tests' screen.
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=30).run()
+    app.switch_page("views/three_pointer.py").run()
+    assert not app.exception
+
+    sliders = app.sidebar.select_slider
+    assert len(sliders) == 1, "the sidebar has no season range slider"
+    assert "season" in sliders[0].label.lower()
+    assert list(sliders[0].value) == ["1985-86", "2022-23"]  # opens on the full range
+
+    def bars():
+        return [(values(t["y"]), values(t["x"])) for t in traces(app, "bar")]
+
+    def tiles():
+        return [(m.label, m.value, m.delta) for m in app.metric]
+
+    # Everything that describes 2022-23, as it reads before the slider moves.
+    tiles_before, bars_before = tiles(), bars()
+    takeaway_before, win_headline_before = headlines(app)[0], headlines(app)[-1]
+    win_caption_before = app.caption[-1].value
+
+    sliders[0].set_range("2013-14", "2022-23").run()
+    assert not app.exception
+
+    # The trend shows only those 10 seasons, each matching an independent count.
+    share = trend(app)
+    assert list(share) == [season_name(year) for year in range(2013, 2023)]
+    for season, on_screen in share.items():
+        expected = scalar(engine, TEAM_GAME_SHARE, {"year": season[:4]})
+        assert on_screen == pytest.approx(expected, abs=1e-9), season
+
+    # Only the unusual seasons inside the range stay marked.
+    markers = [t for t in traces(app, "scatter") if t["mode"] == "markers"]
+    assert values(markers[0]["x"]) == ["2019-20", "2020-21"]
+
+    # The 2022-23 figures do not change: tiles, bars, takeaway and their words.
+    assert tiles() == tiles_before
+    assert bars() == bars_before
+    assert headlines(app)[0] == takeaway_before
+    assert headlines(app)[-1] == win_headline_before
+    assert app.caption[-1].value == win_caption_before
+
+    # The words above the line follow the slider.
+    first = charts.fmt(share["2013-14"], "percent")
+    trend_headline = headlines(app)[1]
+    assert first in trend_headline and "38.7%" in trend_headline
+    assert "3.8%" not in trend_headline
+    assert "2013-14 to 2022-23" in captions(app)
+    assert "1985-86 to 2022-23" not in captions(app)
