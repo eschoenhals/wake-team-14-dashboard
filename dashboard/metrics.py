@@ -198,3 +198,21 @@ FROM seasons
 LEFT JOIN shares USING (year)
 ORDER BY seasons.year
 """
+
+
+def playoff_comparison(
+    engine: sqlalchemy.Engine, first_season: int = 2013, last_season: int = 2022
+) -> pd.DataFrame:
+    """The playoffs beside the regular season (question 12).
+
+    Each measure is calculated over all the seasons' games together, never
+    adding the two season types (spec.md, Metric definitions). Seasons are
+    named by their start year: 2013 is 2013-14.
+
+    Two rows, "Regular Season" then "Playoffs". Columns: `season_type`,
+    `games`, `covid_games` (games from 2019-20 and 2020-21),
+    `three_point_share`, `more_threes_win_share`, `better_shooting_win_share`,
+    `home_win_share` (shares are fractions, 0.339 for 33.9%), `home_margin`,
+    `fouls_per_game` and `points_per_game` (both teams together).
+    """
+    raise NotImplementedError("Issue #17")
