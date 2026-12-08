@@ -32,6 +32,33 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
 
 
 
+def _win_share(
+    engine: sqlalchemy.Engine, season_start: int, home_ahead: str, away_ahead: str, extra_filter: str
+) -> pd.DataFrame:
+    """How often the team that was ahead on some measure also won the game.
+
+    `home_ahead` / `away_ahead` are fixed SQL conditions (never viewer input)
+    that say which side was ahead; `extra_filter` drops games with no clear
+    leader. Regular season only. Returns one row: wins, games, win_share.
+    """
+    return read_sql(
+        engine,
+        f"""
+        SELECT COUNT(*) FILTER (WHERE won_by_leader) AS wins,
+               COUNT(*) AS games,
+               COUNT(*) FILTER (WHERE won_by_leader)::float / COUNT(*) AS win_share
+        FROM (
+            SELECT (wl_home = 'W' AND {home_ahead}) OR (wl_home = 'L' AND {away_ahead}) AS won_by_leader
+            FROM game
+            WHERE season_type = 'Regular Season'
+              AND RIGHT(season_id, 4) = :season
+              AND {extra_filter}
+        ) AS games_with_a_leader
+        """,
+        {"season": str(season_start)},
+    )
+
+
 def more_threes_win_share(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
     """Question 2: how often the team that attempted more threes won.
 
@@ -41,21 +68,13 @@ def more_threes_win_share(engine: sqlalchemy.Engine, season_start: int = 2022) -
     more attempts), `games` (games counted), `win_share` (wins / games, a
     fraction such as 0.519).
     """
-    return read_sql(
+    return _win_share(
         engine,
-        """
-        SELECT COUNT(*) FILTER (WHERE (wl_home = 'W' AND fg3a_home > fg3a_away)
-                                   OR (wl_home = 'L' AND fg3a_away > fg3a_home)) AS wins,
-               COUNT(*) AS games,
-               COUNT(*) FILTER (WHERE (wl_home = 'W' AND fg3a_home > fg3a_away)
-                                   OR (wl_home = 'L' AND fg3a_away > fg3a_home))::float
-                   / COUNT(*) AS win_share
-        FROM game
-        WHERE season_type = 'Regular Season'
-          AND RIGHT(season_id, 4) = :season
-          AND fg3a_home <> fg3a_away
-        """,
-        {"season": str(season_start)},
+        season_start,
+        # The home team had more attempts, or the away team did.
+        home_ahead="fg3a_home > fg3a_away",
+        away_ahead="fg3a_away > fg3a_home",
+        extra_filter="fg3a_home <> fg3a_away",
     )
 
 
@@ -69,20 +88,10 @@ def better_shooting_win_share(engine: sqlalchemy.Engine, season_start: int = 202
     """
     # Compare made/attempted for both teams by cross-multiplying, which avoids
     # dividing by zero; games where either team took no threes are left out.
-    return read_sql(
+    return _win_share(
         engine,
-        """
-        SELECT COUNT(*) FILTER (WHERE (wl_home = 'W' AND fg3m_home * fg3a_away > fg3m_away * fg3a_home)
-                                   OR (wl_home = 'L' AND fg3m_away * fg3a_home > fg3m_home * fg3a_away)) AS wins,
-               COUNT(*) AS games,
-               COUNT(*) FILTER (WHERE (wl_home = 'W' AND fg3m_home * fg3a_away > fg3m_away * fg3a_home)
-                                   OR (wl_home = 'L' AND fg3m_away * fg3a_home > fg3m_home * fg3a_away))::float
-                   / COUNT(*) AS win_share
-        FROM game
-        WHERE season_type = 'Regular Season'
-          AND RIGHT(season_id, 4) = :season
-          AND fg3a_home > 0 AND fg3a_away > 0
-          AND fg3m_home * fg3a_away <> fg3m_away * fg3a_home
-        """,
-        {"season": str(season_start)},
+        season_start,
+        home_ahead="fg3m_home * fg3a_away > fg3m_away * fg3a_home",
+        away_ahead="fg3m_away * fg3a_home > fg3m_home * fg3a_away",
+        extra_filter="fg3a_home > 0 AND fg3a_away > 0 AND fg3m_home * fg3a_away <> fg3m_away * fg3a_home",
     )
