@@ -136,6 +136,74 @@ ORDER BY seasons.year
 """
 
 
+def rest_table(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
+    """The rest table behind questions 6 to 8: one row per team per game.
+
+    Regular season only; `season_start` is the year the season starts (2022 for
+    2022-23). Each game gives two rows, one for the home team and one for the
+    road team. A team's first game of the season is left out, because there is
+    no earlier game to measure rest from.
+
+    Columns: `game_id`, `game_date`, `team_id`, `venue` ("road" or "home"),
+    `margin` (the team's points minus its opponent's), and `back_to_back`
+    (True when the team's previous game was the day before).
+    """
+    return read_sql(engine, REST_TABLE_SQL, {"season": str(season_start)})
+
+
+# Two rows per game (home team, road team), then LAG finds each team's previous
+# game date. A team's first game has no previous date and is dropped.
+REST_TABLE_SQL = """
+WITH team_games AS (
+    SELECT game_id, game_date, team_id_home AS team_id, 'home' AS venue,
+           pts_home - pts_away AS margin
+    FROM game
+    WHERE season_type = 'Regular Season' AND RIGHT(season_id, 4) = :season
+    UNION ALL
+    SELECT game_id, game_date, team_id_away, 'road', pts_away - pts_home
+    FROM game
+    WHERE season_type = 'Regular Season' AND RIGHT(season_id, 4) = :season
+),
+with_previous AS (
+    SELECT *, LAG(game_date) OVER (PARTITION BY team_id ORDER BY game_date, game_id) AS previous_date
+    FROM team_games
+)
+SELECT game_id, game_date, team_id, venue, margin,
+       (game_date - previous_date = 1) AS back_to_back
+FROM with_previous
+WHERE previous_date IS NOT NULL
+ORDER BY game_date, game_id, venue
+"""
+
+
+def back_to_back_cost(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
+    """Question 6: how many points a team loses on the second night of a back-to-back.
+
+    Cost = average margin when rested minus average margin on the second night
+    of a back-to-back, road games compared with road games and home games with
+    home games (spec.md, Metric definitions). Regular season only.
+
+    Two rows, road first then home. Columns: `venue` ("road" or "home"),
+    `cost` (points, e.g. 3.2), `back_to_back_games` (team games counted on the
+    second night, e.g. 238).
+    """
+    return read_sql(engine, BACK_TO_BACK_COST_SQL, {"season": str(season_start)})
+
+
+# Reuses the rest table's query as a base, then averages in SQL: rested games
+# (no game the day before) against back-to-back games, road and home separately.
+BACK_TO_BACK_COST_SQL = f"""
+WITH rest AS ({REST_TABLE_SQL})
+SELECT venue,
+       AVG(margin) FILTER (WHERE NOT back_to_back)
+         - AVG(margin) FILTER (WHERE back_to_back) AS cost,
+       COUNT(*) FILTER (WHERE back_to_back) AS back_to_back_games
+FROM rest
+GROUP BY venue
+ORDER BY venue DESC
+"""
+
+
 def home_win_share(
     engine: sqlalchemy.Engine, first_season: int = 1985, last_season: int = 2022
 ) -> pd.DataFrame:
