@@ -46,4 +46,25 @@ def three_point_share(
     season with no regular-season games on file (2012-13) keeps its row with an
     empty share, so the trend line shows it as a gap.
     """
-    raise NotImplementedError("Issue #9")
+    return read_sql(engine, THREE_POINT_SHARE_SQL, {"first": first_season, "last": last_season})
+
+
+# Every season in the range (generate_series), joined to the seasons that have
+# regular-season games, so a season with none keeps its row with an empty share.
+THREE_POINT_SHARE_SQL = """
+WITH seasons AS (
+    SELECT generate_series(CAST(:first AS int), CAST(:last AS int)) AS year
+),
+shares AS (
+    SELECT CAST(RIGHT(season_id, 4) AS int) AS year,
+           SUM(fg3a_home + fg3a_away) / SUM(fga_home + fga_away) AS three_point_share
+    FROM game
+    WHERE season_type = 'Regular Season'
+    GROUP BY 1
+)
+SELECT seasons.year || '-' || RIGHT(CAST(seasons.year + 1 AS text), 2) AS season,
+       shares.three_point_share
+FROM seasons
+LEFT JOIN shares USING (year)
+ORDER BY seasons.year
+"""
