@@ -30,3 +30,20 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
     """What this database is, in one row. Every course database has it."""
     return read_sql(engine, "SELECT display_name, description, granularity FROM meta.about")
 
+
+
+def three_point_share(
+    engine: sqlalchemy.Engine, first_season: int = 1985, last_season: int = 2022
+) -> pd.DataFrame:
+    """Share of shots that are threes, one row per season (question 1).
+
+    Threes attempted by both teams ÷ all shots attempted by both teams, over
+    regular-season games only (spec.md, Metric definitions). Seasons are named
+    by their start year: 1985 is "1985-86".
+
+    Columns: `season` ("1985-86") and `three_point_share` (0.038 for 3.8%).
+    Every season from first_season to last_season has a row, oldest first; a
+    season with no regular-season games on file (2012-13) keeps its row with an
+    empty share, so the trend line shows it as a gap.
+    """
+    raise NotImplementedError("Issue #9")
