@@ -135,7 +135,15 @@ def trend_line(df: pd.DataFrame, date: str, value: str, kind: str = "money") -> 
         line={"color": ACCENT, "width": 3},
         hovertemplate=f"%{{x}}: %{{y:{d3}}}<extra></extra>",
     )
-    last = data.iloc[-1]
+    # A point with no neighbour on either side has no line to draw it, so dot it.
+    present = data[value].notna()
+    alone = present & ~present.shift(1, fill_value=False) & ~present.shift(-1, fill_value=False)
+    if alone.any():
+        fig.update_traces(
+            mode="lines+markers",
+            marker={"color": ACCENT, "size": [8 if dot else 0 for dot in alone]},
+        )
+    last = data[present].iloc[-1]  # the range may end on a season with no data
     fig.add_annotation(
         x=last[date], y=last[value], text=fmt(last[value], kind),
         showarrow=False, xanchor="left", xshift=8, font={"color": ACCENT, "size": 14},

@@ -90,7 +90,7 @@ chart highlights the three-pointer.
 +---------+----------------------------------------------------------------+
 ```
 
-The slider changes only the line; the tiles and bars stay on 2022-23.
+The slider changes the line and the title and caption above it; the takeaway, tiles and bars stay on 2022-23.
 
 ### Home court (filter: season range)
 
