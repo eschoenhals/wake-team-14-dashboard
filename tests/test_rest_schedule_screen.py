@@ -72,7 +72,7 @@ def test_ac6_rest_trend_marks_unusual(screen):
 
 
 def test_ac8_rest_screen_cost(screen):
-    road = tile(screen, "Road cost")
+    road = tile(screen, "Road cost (points)")
     assert road.value.startswith("3.2")
     assert "1.1" in road.delta
     assert bar_charts(screen)[0] == {"Road": "3.2", "Home": "1.1"}
@@ -82,7 +82,7 @@ def test_ac8_rest_screen_cost(screen):
 
 
 def test_ac9_rest_screen_drops(screen):
-    road_shooting = tile(screen, "Road shooting drop")
+    road_shooting = tile(screen, "Road shooting drop (pct points)")
     assert road_shooting.value.startswith("0.9")
     assert "0.3" in road_shooting.delta
     _, shooting, scoring = bar_charts(screen)
@@ -94,7 +94,7 @@ def test_ac9_rest_screen_drops(screen):
 
 
 def test_ac10_rest_screen_back_to_backs(screen):
-    per_team = tile(screen, "Back-to-backs per team")
+    per_team = tile(screen, "Back-to-backs per team (per 82 games)")
     assert per_team.value.startswith("13.4")
     assert "22.2" in per_team.delta
     assert "1985-86" in per_team.delta

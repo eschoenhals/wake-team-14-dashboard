@@ -170,8 +170,8 @@ elif choice == "Rest and schedule":
     charts.kpi_row([
         {"label": "Road cost of a back-to-back (points)", "value": 3.2, "kind": "decimal",
          "delta": 2.1, "versus": "vs home"},
-        {"label": "Home cost of a back-to-back (points)", "value": 1.1, "kind": "decimal",
-         "delta": -2.1, "versus": "vs road"},
+        {"label": "Road shooting drop (pct points)", "value": 0.9, "kind": "decimal",
+         "delta": 0.6, "versus": "vs home"},
         {"label": "Back-to-backs per team (per 82 games)", "value": 13.4, "kind": "decimal",
          "delta": -8.8, "versus": "vs 1985-86"},
     ])

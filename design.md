@@ -120,7 +120,7 @@ The slider changes only the line; the tiles and bars stay on 2022-23.
 | SIDEBAR | Takeaway: A back-to-back costs a road team 3.2 points and a    |
 | Season  |   home team 1.1, and the league already plays fewer of them.   |
 | range   |                                                                |
-| [slider]|  [Road cost]      [Road shoot drop][Back-to-backs per team]    |
+| [slider]|  [Road cost (pts)][Road shoot drop][Back-to-backs per team]    |
 |         |   3.2 points      0.9 pct points    13.4 per 82 games          |
 |         |   vs home 1.1     vs home 0.3       vs 22.2 in 1985-86         |
 |         |                                                                |
@@ -130,7 +130,7 @@ The slider changes only the line; the tiles and bars stay on 2022-23.
 |         |   163 home back-to-back games)                                 |
 |         | Q6   bars: Road ##### 3.2   Home ## 1.1                        |
 |         |                                                                |
-|         | Headline: Shooting and scoring both slip on the second night   |
+|         | Headline: Road teams shoot 0.9 pct points worse, score 0.7 less|
 |         | Caption: 2022-23; compared like for like (road with road)      |
 |         | Q7   two small bar charts side by side:                        |
 |         |   Shooting drop (pct points): Road 0.9, Home 0.3               |

@@ -49,6 +49,7 @@ road_cost, home_cost = cost_by_venue.loc["Road", "cost"], cost_by_venue.loc["Hom
 road_games = int(cost_by_venue.loc["Road", "back_to_back_games"])
 home_games = int(cost_by_venue.loc["Home", "back_to_back_games"])
 road_shooting = drops_by_venue.loc["Road", "shooting_drop"]
+road_scoring = drops_by_venue.loc["Road", "scoring_drop"]
 
 played = trend.dropna(subset=["back_to_backs_per_team"])
 first, latest = played.iloc[0], played.iloc[-1]
@@ -74,26 +75,23 @@ charts.headline(
 
 charts.kpi_row([
     {
-        "label": "Road cost", "value": road_cost, "kind": "decimal",
+        "label": "Road cost (points)", "value": road_cost, "kind": "decimal",
         "comparison": f"vs home {home_points}",
     },
     {
-        "label": "Road shooting drop", "value": road_shooting, "kind": "decimal",
+        "label": "Road shooting drop (pct points)", "value": road_shooting, "kind": "decimal",
         "comparison": f"vs home {home_shooting}",
     },
     {
-        "label": "Back-to-backs per team", "value": latest["back_to_backs_per_team"],
+        "label": "Back-to-backs per team (per 82 games)", "value": latest["back_to_backs_per_team"],
         "kind": "decimal", "comparison": f"vs {first_per_team} in {first['season']}",
     },
 ])
-st.caption(
-    "Road cost is in points, shooting drop in percentage points. "
-    "Back-to-backs are per team per 82 games."
-)
 
 charts.headline(
     f"On the second night, road teams lose {road_points} points, home teams {home_points}",
-    f"{latest['season']}; rested minus back-to-back margin, in points "
+    f"{latest['season']} regular season; rested minus back-to-back margin, in points; "
+    "each team's first game of the season left out "
     f"({road_games:,} road, {home_games:,} home back-to-back games)",
 )
 venue_bars(cost, "cost")
@@ -101,9 +99,11 @@ venue_bars(cost, "cost")
 # A drop below zero would mean teams did better on the second night.
 slips = (drops[["shooting_drop", "scoring_drop"]] > 0).all().all()
 charts.headline(
-    "Shooting and scoring both slip on the second night" if slips
+    f"On the second night, road teams shoot {charts.fmt(road_shooting, 'decimal')} "
+    f"percentage points worse and score {charts.fmt(road_scoring, 'decimal')} fewer points" if slips
     else "Shooting and scoring do not both slip on the second night",
-    f"{latest['season']}; rested minus back-to-back, compared like for like (road with road)",
+    f"{latest['season']} regular season; rested minus back-to-back, compared like for like "
+    "(road with road); each team's first game of the season left out",
 )
 shooting_column, scoring_column = st.columns(2)
 with shooting_column:
@@ -116,7 +116,8 @@ with scoring_column:
 charts.headline(
     f"Back-to-backs {'fell' if fewer else 'rose'} from {first_per_team} "
     f"to {latest_per_team} per team",
-    "team games played the day after a game / all team games x 82, by season",
+    f"regular season, {first['season']} to {latest['season']}; team games played the day after "
+    "that team's previous game / all team games x 82, by season",
 )
 fig = charts.trend_line(trend, "season", "back_to_backs_per_team", kind="decimal")
 charts.show(charts.mark_unusual_seasons(fig, trend, "season", "back_to_backs_per_team"))
