@@ -215,4 +215,30 @@ def playoff_comparison(
     `home_win_share` (shares are fractions, 0.339 for 33.9%), `home_margin`,
     `fouls_per_game` and `points_per_game` (both teams together).
     """
-    raise NotImplementedError("Issue #17")
+    return read_sql(engine, PLAYOFF_COMPARISON_SQL, {"first": first_season, "last": last_season})
+
+
+# One pass over the games, grouped by season type. The tie rules for the two
+# three-point win shares match questions 2 and 3.
+PLAYOFF_COMPARISON_SQL = """
+SELECT season_type,
+       COUNT(*) AS games,
+       COUNT(*) FILTER (WHERE RIGHT(season_id, 4) IN ('2019', '2020')) AS covid_games,
+       CAST(SUM(fg3a_home + fg3a_away) AS float) / SUM(fga_home + fga_away) AS three_point_share,
+       AVG(CASE WHEN (wl_home = 'W' AND fg3a_home > fg3a_away)
+                  OR (wl_home = 'L' AND fg3a_away > fg3a_home) THEN 1.0 ELSE 0 END)
+           FILTER (WHERE fg3a_home <> fg3a_away) AS more_threes_win_share,
+       AVG(CASE WHEN (wl_home = 'W' AND fg3m_home * fg3a_away > fg3m_away * fg3a_home)
+                  OR (wl_home = 'L' AND fg3m_away * fg3a_home > fg3m_home * fg3a_away) THEN 1.0 ELSE 0 END)
+           FILTER (WHERE fg3a_home > 0 AND fg3a_away > 0
+                     AND fg3m_home * fg3a_away <> fg3m_away * fg3a_home) AS better_shooting_win_share,
+       AVG(CASE WHEN wl_home = 'W' THEN 1.0 ELSE 0 END) AS home_win_share,
+       AVG(pts_home - pts_away) AS home_margin,
+       AVG(pf_home + pf_away) AS fouls_per_game,
+       AVG(pts_home + pts_away) AS points_per_game
+FROM game
+WHERE season_type IN ('Regular Season', 'Playoffs')
+  AND CAST(RIGHT(season_id, 4) AS int) BETWEEN :first AND :last
+GROUP BY season_type
+ORDER BY season_type DESC  -- "Regular Season" before "Playoffs"
+"""
