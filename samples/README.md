@@ -21,7 +21,7 @@ how to download it without Git, and how it was built.
 | 4. Referees: the shuffle | Chance: deal the games out at random, then show the real referees | Referees, questions 9 and 10 |
 | 5. Overview: the race | Change: four areas start level, one runs away | Overview, question 11 |
 | 6. Playoffs: the switch | Difference: seven bars slide between regular season and playoffs | Playoffs, question 12 |
-| 7. The death of the mid-range | Time: the shot mix moves from mid-range to threes | Not in the spec |
+| 7. The death of the mid-range | Time: the shot mix moves from mid-range to threes | Not in the spec; off the menu since 2026-12-08 |
 | 8. The shot mountain, in 3D | Time: where the league shoots, season by season | Not in the spec |
 | 9. One player's shot mountain | Time and difference: one player against the league | Not in the spec |
 | 10. One team's shot mountain | Time: a team's shots, at both ends of the floor | Not in the spec |
@@ -53,6 +53,8 @@ and the luck band itself (two luck-alone gaps either side of the season
 average).
 
 ## Sample 7: the death of the mid-range (not in the spec)
+
+Taken off the menu on 2026-12-08 at Ming's request; `anim/midrange.html` is kept.
 
 A new story found while exploring the database. It needs the Spec Lead's OK and a
 reconciliation test before it goes anywhere near the dashboard.

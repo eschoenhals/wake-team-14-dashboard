@@ -61,12 +61,7 @@ SAMPLES = {
         "so the eye catches what moves and what does not.",
         "Playoffs screen, question 12",
     ),
-    "7. Story: the death of the mid-range": (
-        "midrange.html", ("zones",), 700,
-        "Place. One dot per point a game, standing where it was scored. As the seasons play, "
-        "dots leave the middle of the floor for the rim and the arc. A new story, not yet in the spec.",
-        "Three-pointer screen, after question 1 (needs the Spec Lead's OK)",
-    ),
+    # Sample 7 (the death of the mid-range, midrange.html) was taken off the menu at Ming's request.
     "8. Story in 3D: the shot mountain": (
         "shot_mountain.html", ("shots",), 860,
         "Time and place. A column stands on every spot of the floor, as tall as the shots taken there. "
