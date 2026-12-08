@@ -1,5 +1,82 @@
-"""The Three-pointer screen. Placeholder until its Issue builds it as design.md draws it."""
+"""The Three-pointer screen (design.md § Three-pointer): questions 1, 2 and 3."""
 
+import pandas as pd
 import streamlit as st
 
-st.title("Three-pointer")
+from dashboard import charts, db, metrics
+
+
+@st.cache_data(ttl=600)
+def load_share():
+    return metrics.three_point_share(db.get_engine())
+
+
+@st.cache_data(ttl=600)
+def load_more_threes():
+    return metrics.more_threes_win_share(db.get_engine())
+
+
+@st.cache_data(ttl=600)
+def load_better_shooting():
+    return metrics.better_shooting_win_share(db.get_engine())
+
+
+share = load_share()
+more = load_more_threes().iloc[0]
+better = load_better_shooting().iloc[0]
+first, latest = share.iloc[0], share.iloc[-1]
+then = charts.fmt(first["three_point_share"], "percent")
+now = charts.fmt(latest["three_point_share"], "percent")
+more_wins = charts.fmt(more["win_share"], "percent")
+better_wins = charts.fmt(better["win_share"], "percent")
+
+charts.headline(
+    f"Threes are now {now} of shots, up from {then}, "
+    "and the team that shoots them better wins far more often."
+)
+
+charts.kpi_row([
+    {
+        "label": "Three-point share",
+        "value": latest["three_point_share"],
+        "kind": "percent",
+        "delta": latest["three_point_share"] - first["three_point_share"],
+        "versus": f"vs {then} in {first['season']}",
+    },
+    {
+        "label": "More-threes win share",
+        "value": more["win_share"],
+        "kind": "percent",
+        "delta": more["win_share"] - 0.5,
+        "versus": "vs 50% (coin flip)",
+    },
+    {
+        "label": "Better-shooting win share",
+        "value": better["win_share"],
+        "kind": "percent",
+        "delta": better["win_share"] - 0.5,
+        "versus": "vs 50% (coin flip)",
+    },
+])
+
+# Question 1: the share season by season.
+charts.headline(
+    f"Three-point share rose from {then} to {now}",
+    "Threes attempted / all shots, both teams, by season; regular season",
+)
+fig = charts.trend_line(share, "season", "three_point_share", kind="percent")
+charts.show(charts.mark_unusual_seasons(fig, share, "season", "three_point_share"))
+
+# Questions 2 and 3: how often the team ahead on threes won the game.
+charts.headline(
+    f"The better three-point shooter wins {better_wins} of games; "
+    f"the team taking more threes wins {more_wins}",
+    f"{latest['season']} regular season; games tied on the measure are left out "
+    f"({charts.fmt(more['games'], 'count')} games for more threes, "
+    f"{charts.fmt(better['games'], 'count')} for better shooting)",
+)
+leaders = pd.DataFrame({
+    "team": ["Team shooting threes better", "Team taking more threes"],
+    "win_share": [better["win_share"], more["win_share"]],
+})
+charts.show(charts.ranked_bar(leaders, "team", "win_share", kind="percent"))
