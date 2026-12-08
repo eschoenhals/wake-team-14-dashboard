@@ -26,7 +26,7 @@ dashboard is finished, the team makes the look its own in Make it yours
 | 8. Back-to-backs per team by season | Line (`trend_line`) | Change over time | (Rest and schedule tiles above) |
 | 9, 10. Referee gap vs gap from luck alone (fouls, total points, home win share) | Three small bar charts, two bars each ("Referees", "Luck alone") | The gap only means something next to the luck bar | Fouls gap 0.90 (0.47 luck); points gap 1.48 (1.39); home win share gap 3.8 pp (3.5) |
 | 11. Change since 1985-86 for the four areas | Ranked bars, three-pointer in the accent color (`ranked_bar`) | Items ranked by size; the highlight is the accent | Overview, one per area: three-point share 38.7% (3.8%); home win share 58.0% (65.4%); back-to-backs per team 13.4 (22.2); referee gap in fouls 0.90 (0.47 luck) |
-| 12. Playoffs vs regular season, seven measures | Table (`st.dataframe`), game counts beside it | Exact values to look up | Home margin 3.8 (2.3); three-point share 36.1% (33.9%); fouls per game 42.4 (40.3); home win share 59.1% (57.3%) |
+| 12. Playoffs vs regular season, seven measures | Animated bars (Make it yours; replaced the table), game counts in the caption | Seven bars that slide between regular season and playoffs | Home margin 3.8 (2.3); three-point share 36.1% (33.9%); fouls per game 42.4 (40.3); home win share 59.1% (57.3%) |
 
 Two views pair two measures (questions 7, and 9 and 10). They use plain bars,
 so no new chart type is added.
@@ -36,9 +36,13 @@ so no new chart type is added.
 Numbers below are the spec's figures; the app computes every headline from
 the data. In every season trend, unusual seasons (1998-99, 2011-12, 2019-20,
 2020-21) carry a labeled marker, and 2012-13 is a gap. The sidebar on every
-screen lists the six screens, Overview first.
+screen lists the screens, the cover first (Make it yours replaced the Overview
+with the cover, which carries its takeaway and its chart).
 
 ### Overview (no filters)
+
+Make it yours moved this screen's takeaway and ranked bars onto the cover page
+(`views/cover.py`) and removed the screen. Its drawing stays as the plan.
 
 ```
 +---------+----------------------------------------------------------------+
@@ -190,7 +194,7 @@ No referee's name or ID appears anywhere on this screen.
 |         | Caption: 2013-14 to 2022-23; 11,979 regular-season and 838     |
 |         |   playoff games; 168 playoff games are from the two COVID      |
 |         |   seasons                                                      |
-|         | Q12  table, regular season then playoffs, seven rows:          |
+|         | Q12  animation, regular season then playoffs, seven bars:      |
 |         |   Three-point share, more-threes win share, better-shooting    |
 |         |   win share, home win share, home margin, fouls per game,      |
 |         |   total points per game                                        |
@@ -205,7 +209,33 @@ Q12 Playoffs.
 
 ## Make it yours
 
-<What your team made its own, and why, in a few sentences, in your own words. Written at the end of /dashkit:make-it-yours.>
+We made the dashboard open like a briefing and added motion where it helps a
+reader see change. What we did:
+
+- **A cover page that opens the app.** It shows the database's name, the main
+  takeaway ("The three-pointer has changed the game most: its share of shots
+  is up 931% since 1985-86") with the ranked bars that show it, an animation of
+  the four headline numbers running from 1985-86 to today, and the
+  commissioner's brief word for word. It replaced the Overview screen, whose
+  takeaway and bars it now carries.
+- **Playoffs, in motion.** The table gave way to an animation of the same seven
+  measures sliding between the regular season and the playoffs, under the same
+  headline and caption.
+- **The shot mountain on Three-pointer.** A 3D view of where the league shoots,
+  season by season. Its title gives its seasons (2010-11 to 2025-26) because the
+  season range slider does not change it.
+- **An Explore screen**, kept apart from the answers, with two stories beyond
+  the brief: one player's shot mountain (with a player picker) and a race of the
+  twenty highest career totals.
+- **A new way to write a change:** +931%, -11%, a whole percent with its sign,
+  for the bars that rank how much each area has changed.
+
+The animations come from Ming's samples. The cover and Playoffs animations take
+their numbers from the dashboard's own functions, so they match every tile and
+table. The shot mountain and the Explore stories read prebuilt files from a
+second database: they are not in the spec and are not reconciled to the team's
+database. Each animation opens on its finished frame and plays when the viewer
+presses Play.
 
 ---
 

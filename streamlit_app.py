@@ -25,15 +25,16 @@ def load_about():
 # Checks the database connection once; shows the password message if missing.
 load_about()
 
-# The six screens, in the order design.md lists them. The first one is where
-# the app opens.
+# The screens, in the order design.md lists them. The first one is where
+# the app opens (the cover).
 SCREENS = [
-    st.Page("views/overview.py", title="Overview", default=True),
+    st.Page("views/cover.py", title="Cover", default=True),
     st.Page("views/three_pointer.py", title="Three-pointer"),
     st.Page("views/home_court.py", title="Home court"),
     st.Page("views/rest_and_schedule.py", title="Rest and schedule"),
     st.Page("views/referees.py", title="Referees"),
     st.Page("views/playoffs.py", title="Playoffs"),
+    st.Page("views/explore.py", title="Explore"),
 ]
 
 st.navigation(SCREENS).run()

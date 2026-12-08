@@ -1,0 +1,88 @@
+<style>
+  .seg { display: inline-flex; }
+  .seg button { border-radius: 0; min-width: 150px; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+  .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .rows { display: grid; grid-template-columns: minmax(190px, 290px) 1fr 84px 112px; gap: 10px 14px;
+          align-items: center; margin-top: 16px; }
+  .track { position: relative; height: 24px; background: #F4F6F8; border-radius: 2px; }
+  .bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+  .tick { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #1F2933; }
+  .val { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .chg { color: #6B7480; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .key { color: #6B7480; font-size: 13px; margin: 12px 0 0; }
+  .key i { display: inline-block; width: 2px; height: 14px; background: #1F2933; vertical-align: -2px; margin-right: 6px; }
+</style>
+<div class="wrap">
+  <div class="top">
+    <button id="play">Play</button>
+    <div class="seg">
+      <button class="ghost" id="reg">Regular season</button>
+      <button class="ghost" id="po">Playoffs</button>
+    </div>
+    <span class="note" id="games"></span>
+  </div>
+  <div class="rows" id="rows"></div>
+  <p class="key"><i></i>The regular-season value. Each bar is drawn on its own scale, from zero.</p>
+</div>
+<script>
+const REG = DATA.playoffs.regular, PO = DATA.playoffs.playoffs;
+const ROWS = [
+  ['three_share', 'Three-point share', '%', 'pct pts'],
+  ['more_threes', 'Win share, team taking more threes', '%', 'pct pts'],
+  ['better_shooting', 'Win share, team shooting threes better', '%', 'pct pts'],
+  ['home_win', 'Home win share', '%', 'pct pts'],
+  ['home_margin', 'Home margin', ' pts', 'pts'],
+  ['fouls', 'Fouls per game', '', ''],
+  ['total_points', 'Total points per game', '', ''],
+];
+const rows = ROWS.map(([key, name, unit, chgUnit]) => {
+  const reg = REG[key], po = PO[key], max = 1.25 * Math.max(reg, po);
+  const cell = (cls, text) => {
+    const el = document.createElement('div');
+    el.className = cls; if (text) el.textContent = text;
+    $('rows').appendChild(el); return el;
+  };
+  cell('name', name);
+  const track = cell('track');
+  const bar = document.createElement('div'); bar.className = 'bar'; track.appendChild(bar);
+  const tick = document.createElement('div'); tick.className = 'tick'; track.appendChild(tick);
+  tick.style.left = 'calc(' + (reg / max * 100) + '% - 1px)';
+  // The change is taken from the rounded figures on screen, so the three numbers tie out.
+  const shownChange = +po.toFixed(1) - +reg.toFixed(1);
+  const val = cell('val'), chg = cell('chg', (signed(shownChange, 1) + ' ' + chgUnit).trim());
+  return { reg, po, max, unit, bar, val, chg };
+});
+
+let t = 1, token = null;
+const fresh = () => { if (token) token.dead = true; token = { dead: false }; return token; };
+function render() {
+  rows.forEach(r => {
+    const v = lerp(r.reg, r.po, t);
+    r.bar.style.width = (v / r.max * 100) + '%';
+    r.bar.style.background = mix(C.neutral, C.accent, t);
+    r.val.textContent = v.toFixed(1) + r.unit;
+    r.chg.style.opacity = t;
+  });
+  $('reg').classList.toggle('on', t < 0.5);
+  $('po').classList.toggle('on', t >= 0.5);
+  $('games').textContent = t < 0.5 ? commas(REG.games) + ' regular-season games' : commas(PO.games) + ' playoff games';
+}
+function move(target, my) {
+  const from = t;
+  return tween(1100 * Math.max(0.5, Math.abs(target - from)), k => { t = lerp(from, target, k); render(); }, my);
+}
+async function play() {
+  const my = fresh();
+  t = 0; render();
+  await sleep(1100, my);
+  if (my.dead) return;
+  await move(1, my);
+  if (!my.dead) $('play').textContent = 'Replay';
+}
+$('play').addEventListener('click', play);
+$('reg').addEventListener('click', () => move(0, fresh()));
+$('po').addEventListener('click', () => move(1, fresh()));
+render();
+</script>

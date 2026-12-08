@@ -1,11 +1,13 @@
 """The Playoffs screen (Issue #23): what the reader sees when they open it.
 
 These tests open views/playoffs.py the way a reader would and read what is
-drawn: the four number tiles, the table, and the caption. They check AC-16 and
+drawn: the four number tiles, the animated comparison (which replaced the table
+in Make it yours), and the caption. They check AC-16 and
 AC-17 in spec.md. The numbers behind them are reconciled in
 tests/test_playoffs.py (Issue #17).
 """
 
+import json
 from pathlib import Path
 
 import pytest
@@ -47,17 +49,27 @@ def screen(engine):
     return app
 
 
+# The animation's name for each measure in ROWS, in the same order.
+ANIMATION_KEYS = [
+    "three_share", "more_threes", "better_shooting", "home_win", "home_margin", "fouls", "total_points",
+]
+
+
+def animation_numbers(screen) -> dict:
+    """The numbers handed to the animation, read from its frame."""
+    frames = screen.get("iframe")
+    assert len(frames) == 1, "the animated comparison is not on the screen"
+    html = frames[0].proto.srcdoc
+    start = html.index("const DATA = ") + len("const DATA = ")
+    return json.JSONDecoder().raw_decode(html[start:])[0]["playoffs"]
+
+
 def test_ac16_playoffs_screen_table(screen):
-    assert len(screen.dataframe) == 1, "the comparison table is not on the screen"
-    table = screen.dataframe[0].value
-    if "Measure" in table.columns:
-        table = table.set_index("Measure")
-    assert list(table.columns) == ["Regular season", "Playoffs"]
-    assert list(table.index) == [measure for measure, _, _ in ROWS]
-    for measure, regular, playoffs in ROWS:
-        # startswith, so a unit such as "pts" may follow the number
-        assert str(table.loc[measure, "Regular season"]).startswith(regular), measure
-        assert str(table.loc[measure, "Playoffs"]).startswith(playoffs), measure
+    assert len(screen.dataframe) == 0, "the old table should be gone"
+    numbers = animation_numbers(screen)
+    for (measure, regular, playoffs), key in zip(ROWS, ANIMATION_KEYS):
+        assert f"{numbers['regular'][key]:.1f}" == regular.rstrip("%"), measure
+        assert f"{numbers['playoffs'][key]:.1f}" == playoffs.rstrip("%"), measure
 
     assert [m.label for m in screen.metric] == [label for label, _, _ in TILES]
     for tile, (label, value, comparison) in zip(screen.metric, TILES):
