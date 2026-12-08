@@ -31,6 +31,27 @@ def about(engine: sqlalchemy.Engine) -> pd.DataFrame:
     return read_sql(engine, "SELECT display_name, description, granularity FROM meta.about")
 
 
+# Who was ahead on threes, written once for questions 2, 3 and 12. Each rule is
+# (home team ahead, away team ahead, games that have a leader). Fixed SQL only.
+MORE_THREES = (
+    "fg3a_home > fg3a_away",
+    "fg3a_away > fg3a_home",
+    "fg3a_home <> fg3a_away",
+)
+# Compares made/attempted by cross-multiplying, which avoids dividing by zero;
+# games where either team took no threes are left out.
+BETTER_SHOOTING = (
+    "fg3m_home * fg3a_away > fg3m_away * fg3a_home",
+    "fg3m_away * fg3a_home > fg3m_home * fg3a_away",
+    "fg3a_home > 0 AND fg3a_away > 0 AND fg3m_home * fg3a_away <> fg3m_away * fg3a_home",
+)
+
+
+def _leader_won(home_ahead: str, away_ahead: str) -> str:
+    """SQL condition: the team that was ahead also won the game."""
+    return f"(wl_home = 'W' AND {home_ahead}) OR (wl_home = 'L' AND {away_ahead})"
+
+
 def _win_share(
     engine: sqlalchemy.Engine, season_start: int, home_ahead: str, away_ahead: str, extra_filter: str
 ) -> pd.DataFrame:
@@ -49,7 +70,7 @@ def _win_share(
                COUNT(*) AS games,
                COUNT(*) FILTER (WHERE won_by_leader)::float / COUNT(*) AS win_share
         FROM (
-            SELECT (wl_home = 'W' AND {home_ahead}) OR (wl_home = 'L' AND {away_ahead}) AS won_by_leader
+            SELECT {_leader_won(home_ahead, away_ahead)} AS won_by_leader
             FROM game
             WHERE season_type = 'Regular Season'
               AND RIGHT(season_id, 4) = :season
@@ -70,14 +91,7 @@ def more_threes_win_share(engine: sqlalchemy.Engine, season_start: int = 2022) -
     more attempts), `games` (games counted), `win_share` (wins / games, a
     fraction such as 0.519).
     """
-    return _win_share(
-        engine,
-        season_start,
-        # The home team had more attempts, or the away team did.
-        home_ahead="fg3a_home > fg3a_away",
-        away_ahead="fg3a_away > fg3a_home",
-        extra_filter="fg3a_home <> fg3a_away",
-    )
+    return _win_share(engine, season_start, *MORE_THREES)
 
 
 def better_shooting_win_share(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
@@ -88,15 +102,8 @@ def better_shooting_win_share(engine: sqlalchemy.Engine, season_start: int = 202
     are left out. Columns: `wins` (games won by the better-shooting team),
     `games` (games counted), `win_share` (wins / games, a fraction such as 0.707).
     """
-    # Compare made/attempted for both teams by cross-multiplying, which avoids
-    # dividing by zero; games where either team took no threes are left out.
-    return _win_share(
-        engine,
-        season_start,
-        home_ahead="fg3m_home * fg3a_away > fg3m_away * fg3a_home",
-        away_ahead="fg3m_away * fg3a_home > fg3m_home * fg3a_away",
-        extra_filter="fg3a_home > 0 AND fg3a_away > 0 AND fg3m_home * fg3a_away <> fg3m_away * fg3a_home",
-    )
+    return _win_share(engine, season_start, *BETTER_SHOOTING)
+
 
 def three_point_share(
     engine: sqlalchemy.Engine, first_season: int = 1985, last_season: int = 2022
@@ -265,6 +272,52 @@ SELECT seasons.year || '-' || RIGHT(CAST(seasons.year + 1 AS text), 2) AS season
 FROM seasons
 LEFT JOIN shares USING (year)
 ORDER BY seasons.year
+"""
+
+
+def playoff_comparison(
+    engine: sqlalchemy.Engine, first_season: int = 2013, last_season: int = 2022
+) -> pd.DataFrame:
+    """The playoffs beside the regular season (question 12).
+
+    Each measure is calculated over all the seasons' games together, never
+    adding the two season types (spec.md, Metric definitions). Seasons are
+    named by their start year: 2013 is 2013-14.
+
+    Two rows, "Regular Season" then "Playoffs". Columns: `season_type`,
+    `games`, `covid_games` (games from 2019-20 and 2020-21),
+    `three_point_share`, `more_threes_win_share`, `better_shooting_win_share`,
+    `home_win_share` (shares are fractions, 0.339 for 33.9%), `home_margin`,
+    `fouls_per_game` and `points_per_game` (both teams together).
+    """
+    return read_sql(engine, PLAYOFF_COMPARISON_SQL, {"first": first_season, "last": last_season})
+
+
+def _win_share_column(home_ahead: str, away_ahead: str, has_leader: str) -> str:
+    """SQL for the share of games with a leader that the leader won."""
+    return f"""AVG(CASE WHEN {_leader_won(home_ahead, away_ahead)} THEN 1.0 ELSE 0 END)
+           FILTER (WHERE wl_home IN ('W', 'L') AND {has_leader})"""
+
+
+# One pass over the games, grouped by season type. Win shares skip any game
+# with no recorded winner.
+PLAYOFF_COMPARISON_SQL = f"""
+SELECT season_type,
+       COUNT(*) AS games,
+       COUNT(*) FILTER (WHERE RIGHT(season_id, 4) IN ('2019', '2020')) AS covid_games,
+       CAST(SUM(fg3a_home + fg3a_away) AS float) / SUM(fga_home + fga_away) AS three_point_share,
+       {_win_share_column(*MORE_THREES)} AS more_threes_win_share,
+       {_win_share_column(*BETTER_SHOOTING)} AS better_shooting_win_share,
+       AVG(CASE WHEN wl_home = 'W' THEN 1.0 ELSE 0 END)
+           FILTER (WHERE wl_home IN ('W', 'L')) AS home_win_share,
+       AVG(pts_home - pts_away) AS home_margin,
+       AVG(pf_home + pf_away) AS fouls_per_game,
+       AVG(pts_home + pts_away) AS points_per_game
+FROM game
+WHERE season_type IN ('Regular Season', 'Playoffs')
+  AND CAST(RIGHT(season_id, 4) AS int) BETWEEN :first AND :last
+GROUP BY season_type
+ORDER BY season_type DESC  -- "Regular Season" before "Playoffs"
 """
 
 
