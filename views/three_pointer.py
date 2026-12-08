@@ -21,6 +21,17 @@ def load_better_shooting():
     return metrics.better_shooting_win_share(db.get_engine())
 
 
+def win_share_tile(label, result):
+    """A win share against a coin flip: 50% is what no advantage would look like."""
+    return {
+        "label": label,
+        "value": result["win_share"],
+        "kind": "percent",
+        "delta": result["win_share"] - 0.5,
+        "versus": "vs 50% (coin flip)",
+    }
+
+
 share = load_share()
 more = load_more_threes().iloc[0]
 better = load_better_shooting().iloc[0]
@@ -43,20 +54,8 @@ charts.kpi_row([
         "delta": latest["three_point_share"] - first["three_point_share"],
         "versus": f"vs {then} in {first['season']}",
     },
-    {
-        "label": "More-threes win share",
-        "value": more["win_share"],
-        "kind": "percent",
-        "delta": more["win_share"] - 0.5,
-        "versus": "vs 50% (coin flip)",
-    },
-    {
-        "label": "Better-shooting win share",
-        "value": better["win_share"],
-        "kind": "percent",
-        "delta": better["win_share"] - 0.5,
-        "versus": "vs 50% (coin flip)",
-    },
+    win_share_tile("More-threes win share", more),
+    win_share_tile("Better-shooting win share", better),
 ])
 
 # Question 1: the share season by season.
