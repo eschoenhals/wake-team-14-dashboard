@@ -81,12 +81,12 @@ st.caption("Home margin is in points.")
 # Question 4: the share season by season. The slider changes this part only.
 charts.season_range_trend(
     trend["season"].tolist(), load_home_win_share, "home_win_share", kind="percent",
-    note="games won by the home team / all games, by season; {seasons}, regular season",
+    note="Games won by the home team / all games, by season; {seasons}, regular season",
     was=lambda figure: f"The home win share was {figure}",
     moved=home_edge_moved,
 )
 
 charts.headline(
     f"Playing at home was worth {points} points in {latest['season']}",
-    f"average home points minus road points, {games:,} games, regular season",
+    f"Average home points minus road points; {latest['season']} regular season, {games:,} games",
 )

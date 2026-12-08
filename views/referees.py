@@ -53,7 +53,10 @@ charts.kpi_row([
 ])
 st.caption("Fouls and points: per game. Home win share: percentage points.")
 
-note = f"2018-19 to 2022-23, {referees} referees, no names shown"
+note = (
+    "Typical gap between referees in each one's average difference from the season average; "
+    f"2018-19 to 2022-23 regular season, {referees} referees with at least 100 three-official games, no names shown"
+)
 
 charts.headline(
     f"Referees differ by {charts.fmt(fouls['gap'], 'decimal2')} fouls a game; "
@@ -69,7 +72,7 @@ with right:
     small_bar(points, "decimal2")
 
 charts.headline(
-    f"Home win share differs by {charts.fmt(home['gap'], 'decimal')} points between "
+    f"Home win share differs by {charts.fmt(home['gap'], 'decimal')} percentage points between "
     f"referees; luck alone would give {charts.fmt(home['luck_gap'], 'decimal')}",
     note,
 )

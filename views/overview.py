@@ -72,7 +72,8 @@ charts.kpi_row([
     },
 ])
 st.caption(
-    f"{last_season}. Three-pointer: share of shots that are threes. Home court: share of "
+    f"Regular season. Three-pointer, Home court and Rest: {last_season}; Referees: "
+    f"2018-19 to {last_season}. Three-pointer: share of shots that are threes. Home court: share of "
     "games the home team won. Rest: back-to-backs per team per 82 games. Referees: "
     "gap between referees in fouls per game, beside what luck alone would give."
 )
@@ -80,7 +81,7 @@ st.caption(
 charts.headline(
     f"{lead} changed most ({lead_change}); the other three areas changed "
     f"{charts.fmt(others.iloc[0], 'change')} to {charts.fmt(others.iloc[-1], 'change')}",
-    f"change from {first_season} to {last_season}, regular season",
+    f"Change from {first_season} to {last_season}, regular season",
 )
 bars = pd.DataFrame({"area": areas.index, "change": areas["change"].to_numpy()})
 charts.show(charts.ranked_bar(bars, "area", "change", kind="change", highlight=lead))
