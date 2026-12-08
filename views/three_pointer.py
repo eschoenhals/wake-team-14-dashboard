@@ -27,8 +27,7 @@ def win_share_tile(label, result):
         "label": label,
         "value": result["win_share"],
         "kind": "percent",
-        "delta": result["win_share"] - 0.5,
-        "versus": "vs 50% (coin flip)",
+        "comparison": "vs 50% (coin flip)",
     }
 
 
@@ -51,8 +50,7 @@ charts.kpi_row([
         "label": "Three-point share",
         "value": latest["three_point_share"],
         "kind": "percent",
-        "delta": latest["three_point_share"] - first["three_point_share"],
-        "versus": f"vs {then} in {first['season']}",
+        "comparison": f"vs {then} in {first['season']}",
     },
     win_share_tile("More-threes win share", more),
     win_share_tile("Better-shooting win share", better),
@@ -61,7 +59,8 @@ charts.kpi_row([
 # Question 1: the share season by season.
 charts.headline(
     f"Three-point share rose from {then} to {now}",
-    "Threes attempted / all shots, both teams, by season; regular season",
+    "Threes attempted / all shots, both teams, by season; "
+    f"{first['season']} to {latest['season']}, regular season",
 )
 fig = charts.trend_line(share, "season", "three_point_share", kind="percent")
 charts.show(charts.mark_unusual_seasons(fig, share, "season", "three_point_share"))
