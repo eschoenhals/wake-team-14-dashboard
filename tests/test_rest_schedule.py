@@ -71,6 +71,65 @@ def test_ac8_cost_road_3_2_home_1_1(engine):
     assert int(cost.loc["home", "back_to_back_games"]) == 163
 
 
+# ---- Issue #14: back-to-backs per team by season (spec question 8, AC-10) ----
+
+# Independent path: a team game is a back-to-back when a self-join finds the same
+# team playing on the previous calendar day. Counting and scaling to 82 games is
+# done here, not in the metric function (which looks back with LAG).
+B2B_BY_SEASON = """
+WITH tg AS (
+    SELECT RIGHT(season_id, 4) AS year, game_date, team_id_home AS team_id
+    FROM game WHERE season_type = 'Regular Season'
+    UNION ALL
+    SELECT RIGHT(season_id, 4), game_date, team_id_away
+    FROM game WHERE season_type = 'Regular Season'
+)
+SELECT a.year, COUNT(*) AS team_games,
+       COUNT(b.team_id) AS back_to_backs
+FROM tg a
+LEFT JOIN (SELECT DISTINCT year, team_id, game_date FROM tg) b
+  ON b.year = a.year AND b.team_id = a.team_id AND b.game_date = a.game_date - 1
+GROUP BY a.year
+ORDER BY a.year
+"""
+
+
+def _independent_b2b(engine):
+    from dashboard.metrics import read_sql
+
+    return read_sql(engine, B2B_BY_SEASON).set_index("year")
+
+
+def test_back_to_backs_reconcile(engine):
+    """Every season's back-to-backs per 82 games match a self-join count in SQL."""
+    from dashboard.metrics import back_to_backs_per_team
+
+    shown = back_to_backs_per_team(engine)
+    expected = _independent_b2b(engine)
+    checked = 0
+    for row in shown.dropna(subset=["back_to_backs_per_team"]).itertuples():
+        year = row.season[:4]
+        exp = expected.loc[year]
+        assert int(row.team_games) == int(exp.team_games), row.season
+        assert int(row.back_to_backs) == int(exp.back_to_backs), row.season
+        assert round(float(row.back_to_backs_per_team), 6) == round(
+            float(exp.back_to_backs) / float(exp.team_games) * 82, 6
+        ), row.season
+        checked += 1
+    assert checked == 37  # 1985-86 to 2022-23, less 2012-13
+
+
+def test_ac10_back_to_backs_22_2_to_13_4(engine):
+    """Given the full range, the trend shows 22.2 for 1985-86 and 13.4 for 2022-23 (2012-13 a gap)."""
+    from dashboard.metrics import back_to_backs_per_team
+
+    shown = back_to_backs_per_team(engine, 1985, 2022).set_index("season")
+    assert len(shown) == 38
+    assert round(float(shown.loc["1985-86", "back_to_backs_per_team"]), 1) == 22.2
+    assert round(float(shown.loc["2022-23", "back_to_backs_per_team"]), 1) == 13.4
+    assert shown.loc["2012-13", "back_to_backs_per_team"] != shown.loc["2012-13", "back_to_backs_per_team"]  # NaN: a gap
+
+
 # ---------------------------------------------------------------------------
 # Issue #13: shooting drop and scoring drop on back-to-backs (question 7, AC-9).
 
