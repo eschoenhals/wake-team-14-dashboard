@@ -151,7 +151,7 @@ def home_win_share(
     first; a season with no regular-season games on file (2012-13) keeps its
     row with empty values, so the trend line shows it as a gap.
     """
-    raise NotImplementedError("Issue #11")
+    return read_sql(engine, HOME_WIN_SHARE_SQL, {"first": first_season, "last": last_season})
 
 
 def home_margin(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
@@ -163,4 +163,38 @@ def home_margin(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataF
 
     Columns: `games` (games counted) and `home_margin` (average points, 2.5).
     """
-    raise NotImplementedError("Issue #11")
+    return read_sql(
+        engine,
+        """
+        SELECT COUNT(*) AS games,
+               AVG(pts_home - pts_away) AS home_margin
+        FROM game
+        WHERE season_type = 'Regular Season'
+          AND RIGHT(season_id, 4) = :season
+        """,
+        {"season": str(season_start)},
+    )
+
+
+# Same season frame as the three-point share: every season in the range, so a
+# season with no regular-season games (2012-13) keeps its row with empty values.
+HOME_WIN_SHARE_SQL = """
+WITH seasons AS (
+    SELECT generate_series(CAST(:first AS int), CAST(:last AS int)) AS year
+),
+shares AS (
+    SELECT CAST(RIGHT(season_id, 4) AS int) AS year,
+           COUNT(*) AS games,
+           COUNT(*) FILTER (WHERE wl_home = 'W') AS home_wins
+    FROM game
+    WHERE season_type = 'Regular Season'
+    GROUP BY 1
+)
+SELECT seasons.year || '-' || RIGHT(CAST(seasons.year + 1 AS text), 2) AS season,
+       shares.games,
+       shares.home_wins,
+       CAST(shares.home_wins AS float) / shares.games AS home_win_share
+FROM seasons
+LEFT JOIN shares USING (year)
+ORDER BY seasons.year
+"""
