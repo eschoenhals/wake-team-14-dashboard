@@ -116,7 +116,7 @@ with scoring_column:
 charts.season_range_trend(
     trend["season"].tolist(), load_per_team, "back_to_backs_per_team", kind="decimal",
     note=(
-        "regular season, {seasons}; team games played the day after "
+        "Regular season, {seasons}; team games played the day after "
         "that team's previous game / all team games x 82, by season"
     ),
     was=lambda figure: f"Back-to-backs were {figure} per team",

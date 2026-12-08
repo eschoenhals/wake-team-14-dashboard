@@ -1,18 +1,12 @@
-# Dashboard Template
+# League direction
 
-A template for a Streamlit dashboard on the course PostgreSQL server: the
-connection already set up for Streamlit Community Cloud, a data layer, and a
-test suite.
+A Streamlit dashboard on the course's Courtside Basketball database: how the
+league has changed in four areas (the three-pointer, home court, rest and
+schedule, referees) and how the playoffs differ. Six screens, Overview first.
 
 **Live app:** https://wake-team-14-dashboard-d8bgkh4n5erhgm2w5sfjbb.streamlit.app
 
 ---
-
-## Start a project from it
-
-On GitHub, **Use this template → Create a new repository**, or ask Claude Code:
-
-> *"Create a **public** GitHub repository called `<section>-team-<n>-dashboard` from the template `wfu-martin/dashboard-template`, and clone it here."*
 
 ## Run it on your laptop
 
@@ -31,8 +25,7 @@ pytest
 ```
 
 The connection tests run anywhere. The database tests skip until
-`.streamlit/secrets.toml` exists, and `tests/test_connection.py` fails until
-`database` names your team's database.
+`.streamlit/secrets.toml` exists.
 
 ## Deploy it on Streamlit Community Cloud
 
@@ -47,7 +40,8 @@ You do this once, during the roadmap's hello-world deploy task; `/dashkit:build-
 
 | Path | What it is |
 |---|---|
-| `streamlit_app.py` | The screens |
+| `streamlit_app.py` | The sidebar and the opening page |
+| `views/` | One file per screen |
 | `dashboard/db.py` | Every connection setting, and why |
 | `dashboard/metrics.py` | One function per figure on screen |
 | `dashboard/charts.py` | Headlines, number tiles, and charts in the house style |

@@ -80,7 +80,7 @@ st.caption(
 charts.headline(
     f"{lead} changed most ({lead_change}); the other three areas changed "
     f"{charts.fmt(others.iloc[0], 'change')} to {charts.fmt(others.iloc[-1], 'change')}",
-    f"change from {first_season} to {last_season}, regular season",
+    f"Change from {first_season} to {last_season}, regular season",
 )
 bars = pd.DataFrame({"area": areas.index, "change": areas["change"].to_numpy()})
 charts.show(charts.ranked_bar(bars, "area", "change", kind="change", highlight=lead))

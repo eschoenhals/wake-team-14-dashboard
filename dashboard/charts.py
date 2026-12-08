@@ -173,7 +173,7 @@ def mark_unusual_seasons(fig: go.Figure, df: pd.DataFrame, season: str, value: s
             # 2020-21 sits right beside 2019-20, so its label goes under the
             # point to keep the two "COVID" labels from colliding.
             showarrow=False, yshift=-16 if row[season] == "2020-21" else 16,
-            font={"color": TEXT, "size": 11},
+            font={"color": TEXT, "size": 11}, bgcolor="white",
         )
     fig.update_xaxes(type="category", nticks=10)
     return fig

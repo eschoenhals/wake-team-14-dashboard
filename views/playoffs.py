@@ -52,6 +52,7 @@ st.caption("Each playoff figure against the regular season. Home margin is in po
 charts.headline(
     f"Home margin is {charts.fmt(playoffs['home_margin'], 'decimal')} points in the playoffs, "
     f"{charts.fmt(regular['home_margin'], 'decimal')} in the regular season",
+    "Home margin: average home points minus road points. "
     f"2013-14 to 2022-23; {charts.fmt(regular['games'], 'count')} regular-season and "
     f"{charts.fmt(playoffs['games'], 'count')} playoff games; "
     f"{charts.fmt(playoffs['covid_games'], 'count')} playoff games are from the two COVID seasons; "

@@ -5,6 +5,8 @@ import streamlit as st
 
 from dashboard import charts, db, metrics
 
+st.title("Three-pointer")
+
 
 @st.cache_data(ttl=600)
 def load_share(first_season, last_season):
@@ -32,8 +34,13 @@ def win_share_tile(label, result):
 
 
 share = load_share(1985, 2022)  # all seasons: the takeaway and tiles
-more = load_more_threes().iloc[0]
-better = load_better_shooting().iloc[0]
+more_result = load_more_threes()
+better_result = load_better_shooting()
+if share.dropna(subset=["three_point_share"]).empty or more_result.empty or better_result.empty:
+    charts.nothing_to_show("the three-pointer")
+    st.stop()
+
+more, better = more_result.iloc[0], better_result.iloc[0]
 first, latest = share.iloc[0], share.iloc[-1]
 then = charts.fmt(first["three_point_share"], "percent")
 now = charts.fmt(latest["three_point_share"], "percent")
