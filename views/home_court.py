@@ -1,7 +1,7 @@
 """The Home court screen: what playing at home is worth, and is the edge fading?
 
-Spec.md questions 4 and 5. Shown for the full range of seasons; the season
-range slider is a separate Issue (#26).
+Spec.md questions 4 and 5. The season range slider changes the trend and the
+words above it; the takeaway, tiles and margin stay on 2022-23.
 """
 
 import streamlit as st
@@ -16,8 +16,8 @@ st.title("Home court")
 
 # Cached for ten minutes: every viewer shares one answer.
 @st.cache_data(ttl=600)
-def load_home_win_share():
-    return metrics.home_win_share(db.get_engine(), FIRST_SEASON, LATEST_SEASON)
+def load_home_win_share(first_season, last_season):
+    return metrics.home_win_share(db.get_engine(), first_season, last_season)
 
 
 @st.cache_data(ttl=600)
@@ -32,7 +32,20 @@ def load_margin_ten_seasons():
     return comparison.loc[comparison["season_type"] == "Regular Season", "home_margin"].iloc[0]
 
 
-trend = load_home_win_share()
+def trend_title(on_file):
+    """What the line shows over the chosen seasons: grown, shrunk, held, or one season."""
+    first, last = on_file.iloc[0], on_file.iloc[-1]
+    then = charts.fmt(first["home_win_share"], "percent")
+    now = charts.fmt(last["home_win_share"], "percent")
+    if len(on_file) == 1:
+        return f"The home win share was {now} in {last['season']}"
+    if then == now:
+        return f"The home win share was {now} in both {first['season']} and {last['season']}"
+    moved = "grown" if last["home_win_share"] > first["home_win_share"] else "shrunk"
+    return f"The home edge has {moved} from {then} to {now}"
+
+
+trend = load_home_win_share(FIRST_SEASON, LATEST_SEASON)  # all seasons: the takeaway and tiles
 margin = load_home_margin()
 if trend.dropna(subset=["home_win_share"]).empty or margin.empty:
     charts.nothing_to_show("home court")
@@ -69,12 +82,24 @@ charts.kpi_row([
 ])
 st.caption("Home margin is in points.")
 
-charts.headline(
-    f"The home edge has {direction} from {first_share} to {latest_share}",
-    "games won by the home team / all games, by season",
+# Question 5: the share season by season. The slider changes this part only.
+seasons = trend["season"].tolist()
+start, end = st.sidebar.select_slider(
+    "Season range", options=seasons, value=(seasons[0], seasons[-1])
 )
-fig = charts.trend_line(trend, "season", "home_win_share", kind="percent")
-charts.show(charts.mark_unusual_seasons(fig, trend, "season", "home_win_share"))
+chosen = load_home_win_share(int(start[:4]), int(end[:4]))  # "2013-14" starts in 2013
+on_file = chosen.dropna(subset=["home_win_share"])
+
+if on_file.empty:
+    charts.nothing_to_show(start if start == end else f"{start} to {end}")
+else:
+    caption = f"games won by the home team / all games, by season; {start} to {end}"
+    # Say so when the title's figures cover fewer seasons than were chosen.
+    for season in chosen.loc[chosen["home_win_share"].isna(), "season"]:
+        caption += f"; {season} has no games on file"
+    charts.headline(trend_title(on_file), caption)
+    fig = charts.trend_line(chosen, "season", "home_win_share", kind="percent")
+    charts.show(charts.mark_unusual_seasons(fig, chosen, "season", "home_win_share"))
 
 charts.headline(
     f"Playing at home was worth {points} points in {latest['season']}",
