@@ -198,3 +198,26 @@ FROM seasons
 LEFT JOIN shares USING (year)
 ORDER BY seasons.year
 """
+
+
+def referee_gaps(
+    engine: sqlalchemy.Engine, first_season: int = 2018, last_season: int = 2022, min_games: int = 100
+) -> pd.DataFrame:
+    """How much referees differ, beside what luck alone would give (questions 9 and 10).
+
+    Regular-season games from first_season to last_season (start years: 2018 is
+    2018-19) that list exactly three officials; referees with at least
+    `min_games` such games (spec.md, Metric definitions). For each measure, a
+    game's value is compared with its season's average over those games.
+
+    One row per measure, in this order: `fouls` (fouls per game, both teams),
+    `points` (total points per game, both teams), `home_win_share` (home win
+    counted as 100, otherwise 0, so the gaps are percentage points).
+
+    Columns: `measure`, `referees` (referees counted), `gap` (standard
+    deviation, across referees, of each referee's average difference from the
+    season average) and `luck_gap` (the gap luck alone would give: square root
+    of the variance of the single-game differences × the average across
+    referees of 1 ÷ that referee's games). No referee is named or identified.
+    """
+    raise NotImplementedError("Issue #15")
