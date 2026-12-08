@@ -46,6 +46,10 @@ road_cost, home_cost = by_venue.loc["Road", "cost"], by_venue.loc["Home", "cost"
 road_games = int(by_venue.loc["Road", "back_to_back_games"])
 home_games = int(by_venue.loc["Home", "back_to_back_games"])
 
+shooting = drops.set_index("venue")["shooting_drop"]
+road_shooting = shooting["Road"]
+home_shooting = charts.fmt(shooting["Home"], "decimal")
+
 played = trend.dropna(subset=["back_to_backs_per_team"])
 first, latest = played.iloc[0], played.iloc[-1]
 
@@ -73,15 +77,18 @@ charts.kpi_row([
         "comparison": f"vs home {home_points}",
     },
     {
-        "label": "Home cost", "value": home_cost, "kind": "decimal",
-        "comparison": f"vs road {road_points}",
+        "label": "Road shooting drop", "value": road_shooting, "kind": "decimal",
+        "comparison": f"vs home {home_shooting}",
     },
     {
         "label": "Back-to-backs per team", "value": latest["back_to_backs_per_team"],
         "kind": "decimal", "comparison": f"vs {first_per_team} in {first['season']}",
     },
 ])
-st.caption("Costs are in points. Back-to-backs are per team per 82 games.")
+st.caption(
+    "Road cost is in points, shooting drop in percentage points. "
+    "Back-to-backs are per team per 82 games."
+)
 
 charts.headline(
     f"On the second night, road teams lose {road_points} points, home teams {home_points}",

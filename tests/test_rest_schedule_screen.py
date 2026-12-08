@@ -72,11 +72,9 @@ def test_ac6_rest_trend_marks_unusual(screen):
 
 
 def test_ac8_rest_screen_cost(screen):
-    road, home = tile(screen, "Road cost"), tile(screen, "Home cost")
+    road = tile(screen, "Road cost")
     assert road.value.startswith("3.2")
     assert "1.1" in road.delta
-    assert home.value.startswith("1.1")
-    assert "3.2" in home.delta
     assert bar_charts(screen)[0] == {"Road": "3.2", "Home": "1.1"}
     text = everything_on_screen(screen)
     assert "238 road" in text
@@ -84,6 +82,9 @@ def test_ac8_rest_screen_cost(screen):
 
 
 def test_ac9_rest_screen_drops(screen):
+    road_shooting = tile(screen, "Road shooting drop")
+    assert road_shooting.value.startswith("0.9")
+    assert "0.3" in road_shooting.delta
     _, shooting, scoring = bar_charts(screen)
     assert shooting == {"Road": "0.9", "Home": "0.3"}
     assert scoring == {"Road": "0.7", "Home": "0.9"}

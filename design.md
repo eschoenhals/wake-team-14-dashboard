@@ -20,7 +20,7 @@ dashboard is finished, the team makes the look its own in Make it yours
 | 2, 3. Win share of the team with more threes; of the team shooting threes better | Percent bars, two bars (`ranked_bar(kind="percent")`) | Shares; bars start at zero, so 50% (a coin flip) is easy to see | (Three-pointer tiles above) |
 | 4. Home win share by season | Line (`trend_line`) | Change over time | Home win share 58.0% (65.4% in 1985-86); home margin 2.5 pts (2.3, the 10-season average) |
 | 5. Home margin, 2022-23 | Tile only | A single number; a chart would add nothing | (Home court tiles above) |
-| 6. Back-to-back cost, road vs home | Bars, two bars (`ranked_bar`) | Two items compared | Road cost 3.2 pts (home 1.1); home cost 1.1 pts (road 3.2); back-to-backs per team 13.4 (22.2 in 1985-86) |
+| 6. Back-to-back cost, road vs home | Bars, two bars (`ranked_bar`) | Two items compared | Road cost 3.2 pts (home 1.1); road shooting drop 0.9 pp (home 0.3); back-to-backs per team 13.4 (22.2 in 1985-86) |
 | 7. Shooting drop and scoring drop, road vs home | Two small bar charts (percentage points; points) | Different units, so they cannot share one chart | (Rest and schedule tiles above) |
 | 8. Back-to-backs per team by season | Line (`trend_line`) | Change over time | (Rest and schedule tiles above) |
 | 9, 10. Referee gap vs gap from luck alone (fouls, total points, home win share) | Three small bar charts, two bars each ("Referees", "Luck alone") | The gap only means something next to the luck bar | Fouls gap 0.90 (0.47 luck); points gap 1.48 (1.39); home win share gap 3.8 pp (3.5) |
@@ -120,9 +120,9 @@ The slider changes only the line; the tiles and bars stay on 2022-23.
 | SIDEBAR | Takeaway: A back-to-back costs a road team 3.2 points and a    |
 | Season  |   home team 1.1, and the league already plays fewer of them.   |
 | range   |                                                                |
-| [slider]|  [Road cost]      [Home cost]      [Back-to-backs per team]    |
-|         |   3.2 points      1.1 points        13.4 per 82 games          |
-|         |   vs home 1.1     vs road 3.2       vs 22.2 in 1985-86         |
+| [slider]|  [Road cost]      [Road shoot drop][Back-to-backs per team]    |
+|         |   3.2 points      0.9 pct points    13.4 per 82 games          |
+|         |   vs home 1.1     vs home 0.3       vs 22.2 in 1985-86         |
 |         |                                                                |
 |         | Headline: On the second night, road teams lose 3.2 points,     |
 |         |   home teams 1.1                                               |
