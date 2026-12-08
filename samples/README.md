@@ -9,6 +9,10 @@ Run from the project folder:
 
     streamlit run samples/animation_samples.py --server.address localhost
 
+**The data**: every file the samples need is in `samples/data/`, already
+built. `samples/data/README.md` lists what each file is, which sample uses it,
+how to download it without Git, and how it was built.
+
 | Sample | What the motion says | Would go on |
 |---|---|---|
 | 1. Opening | Each headline number runs from 1985-86 to today | Cover page or Overview tiles |
@@ -17,12 +21,22 @@ Run from the project folder:
 | 4. Referees: the shuffle | Chance: deal the games out at random, then show the real referees | Referees, questions 9 and 10 |
 | 5. Overview: the race | Change: four areas start level, one runs away | Overview, question 11 |
 | 6. Playoffs: the switch | Difference: seven bars slide between regular season and playoffs | Playoffs, question 12 |
+| 7. The death of the mid-range | Time: the shot mix moves from mid-range to threes | Not in the spec |
+| 8. The shot mountain, in 3D | Time: where the league shoots, season by season | Not in the spec |
+| 9. One player's shot mountain | Time and difference: one player against the league | Not in the spec |
+| 10. One team's shot mountain | Time: a team's shots, at both ends of the floor | Not in the spec |
+| 11. Race: career totals | Time: the twenty highest career totals overtake one another | Not in the spec |
+| 12. Race: team titles | Time: titles, conference titles and playoff trips since 1946-47 | Not in the spec |
+| 13. How big a lead is safe | Time: the 90% safe lead moves, and steps up in 2016-17 | Not in the spec |
+| 14. The stars' attendance sheet | Time: the top scorers' missed games spread | Not in the spec |
+| 15. The second night of a back-to-back | Time: more players sit out the second night | Not in the spec |
 
 Rules every sample follows:
 
 - It opens on its finished frame, which shows the figures in `spec.md`, and
   plays only when the viewer presses Play. Pause, replay and (where it helps)
-  a slider are always there.
+  a slider are always there. Samples 11 to 15 are the exception: at Ming's
+  request they start playing on their own.
 - Motion stands for something: time, a regrouping, or chance. Nothing moves
   for decoration.
 - Viewers who ask their device for reduced motion get the finished frame.
