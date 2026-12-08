@@ -153,7 +153,10 @@ def mark_unusual_seasons(fig: go.Figure, df: pd.DataFrame, season: str, value: s
     for _, row in marked.iterrows():
         fig.add_annotation(
             x=row[season], y=row[value], text=UNUSUAL_SEASONS[row[season]],
-            showarrow=False, yshift=16, font={"color": TEXT, "size": 11},
+            # 2020-21 sits right beside 2019-20, so its label goes under the
+            # point to keep the two "COVID" labels from colliding.
+            showarrow=False, yshift=-16 if row[season] == "2020-21" else 16,
+            font={"color": TEXT, "size": 11},
         )
     fig.update_xaxes(type="category", nticks=10)
     return fig
