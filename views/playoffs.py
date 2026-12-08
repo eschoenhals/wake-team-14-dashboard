@@ -54,7 +54,8 @@ charts.headline(
     f"{charts.fmt(regular['home_margin'], 'decimal')} in the regular season",
     f"2013-14 to 2022-23; {charts.fmt(regular['games'], 'count')} regular-season and "
     f"{charts.fmt(playoffs['games'], 'count')} playoff games; "
-    f"{charts.fmt(playoffs['covid_games'], 'count')} playoff games are from the two COVID seasons",
+    f"{charts.fmt(playoffs['covid_games'], 'count')} playoff games are from the two COVID seasons; "
+    "win shares leave out games tied on the measure",
 )
 
 # The table's rows, in the drawing's order: (label, column, number kind).
@@ -68,13 +69,19 @@ MEASURES = [
     ("Total points per game", "points_per_game", "decimal"),
 ]
 
+def cell(row, column: str, kind: str) -> str:
+    """One table value as text; the home margin carries its unit."""
+    unit = " pts" if column == "home_margin" else ""
+    return charts.fmt(row[column], kind) + unit
+
+
 # Written as text because one column holds both percentages and plain numbers.
 table = pd.DataFrame(
     [
         {
             "Measure": label,
-            "Regular season": charts.fmt(regular[column], kind),
-            "Playoffs": charts.fmt(playoffs[column], kind),
+            "Regular season": cell(regular, column, kind),
+            "Playoffs": cell(playoffs, column, kind),
         }
         for label, column, kind in MEASURES
     ]
