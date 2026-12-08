@@ -211,6 +211,64 @@ ORDER BY venue DESC
 """
 
 
+def back_to_backs_per_team(
+    engine: sqlalchemy.Engine, first_season: int = 1985, last_season: int = 2022
+) -> pd.DataFrame:
+    """How many back-to-backs a team plays per season, one row per season (question 8).
+
+    Team games played the day after that team's previous game ÷ all team games
+    × 82, over regular-season games only (spec.md, Metric definitions). Seasons
+    are named by their start year: 1985 is "1985-86".
+
+    Columns: `season` ("1985-86"), `team_games` (team games counted),
+    `back_to_backs` (those played the day after the team's previous game) and
+    `back_to_backs_per_team` (back_to_backs / team_games * 82, 22.2 for
+    1985-86). Every season from first_season to last_season has a row, oldest
+    first; a season with no regular-season games on file (2012-13) keeps its
+    row with empty values, so the trend line shows it as a gap.
+    """
+    return read_sql(engine, BACK_TO_BACKS_PER_TEAM_SQL, {"first": first_season, "last": last_season})
+
+
+# Two rows per game (home team, road team); LAG finds each team's previous game
+# date within the season. A team's first game has no previous date, so it is not
+# a back-to-back but stays in the denominator (every team game counts).
+BACK_TO_BACKS_PER_TEAM_SQL = """
+WITH seasons AS (
+    SELECT generate_series(CAST(:first AS int), CAST(:last AS int)) AS year
+),
+team_games AS (
+    SELECT CAST(RIGHT(season_id, 4) AS int) AS year, game_date, team_id_home AS team_id
+    FROM game
+    WHERE season_type = 'Regular Season'
+    UNION ALL
+    SELECT CAST(RIGHT(season_id, 4) AS int), game_date, team_id_away
+    FROM game
+    WHERE season_type = 'Regular Season'
+),
+with_previous AS (
+    SELECT year, game_date - LAG(game_date) OVER (
+               PARTITION BY year, team_id ORDER BY game_date
+           ) AS days_since_last_game
+    FROM team_games
+),
+by_season AS (
+    SELECT year,
+           COUNT(*) AS team_games,
+           COUNT(*) FILTER (WHERE days_since_last_game = 1) AS back_to_backs
+    FROM with_previous
+    GROUP BY year
+)
+SELECT seasons.year || '-' || RIGHT(CAST(seasons.year + 1 AS text), 2) AS season,
+       by_season.team_games,
+       by_season.back_to_backs,
+       by_season.back_to_backs::float / by_season.team_games * 82 AS back_to_backs_per_team
+FROM seasons
+LEFT JOIN by_season USING (year)
+ORDER BY seasons.year
+"""
+
+
 def home_win_share(
     engine: sqlalchemy.Engine, first_season: int = 1985, last_season: int = 2022
 ) -> pd.DataFrame:
