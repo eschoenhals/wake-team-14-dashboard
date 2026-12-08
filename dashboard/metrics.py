@@ -187,13 +187,18 @@ def back_to_back_cost(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd
     `cost` (points, e.g. 3.2), `back_to_back_games` (team games counted on the
     second night, e.g. 238).
     """
-    table = rest_table(engine, season_start)
-    rows = []
-    for venue in ("road", "home"):
-        games = table[table["venue"] == venue]
-        rested = games.loc[~games["back_to_back"].astype(bool), "margin"].astype(float).mean()
-        tired = games.loc[games["back_to_back"].astype(bool), "margin"].astype(float)
-        rows.append(
-            {"venue": venue, "cost": rested - tired.mean(), "back_to_back_games": len(tired)}
-        )
-    return pd.DataFrame(rows)
+    return read_sql(engine, BACK_TO_BACK_COST_SQL, {"season": str(season_start)})
+
+
+# Reuses the rest table's query as a base, then averages in SQL: rested games
+# (no game the day before) against back-to-back games, road and home separately.
+BACK_TO_BACK_COST_SQL = f"""
+WITH rest AS ({REST_TABLE_SQL})
+SELECT venue,
+       AVG(margin) FILTER (WHERE NOT back_to_back)
+         - AVG(margin) FILTER (WHERE back_to_back) AS cost,
+       COUNT(*) FILTER (WHERE back_to_back) AS back_to_back_games
+FROM rest
+GROUP BY venue
+ORDER BY venue DESC
+"""
