@@ -505,3 +505,35 @@ FROM team_shooting
 GROUP BY venue
 ORDER BY venue DESC
 """
+
+
+def fouls_per_game(
+    engine: sqlalchemy.Engine, first_season: int = 1985, last_season: int = 2022
+) -> pd.DataFrame:
+    """Fouls called per game, one row per season (question 11).
+
+    Average of fouls called on both teams, over regular-season games only
+    (spec.md, Metric definitions). Seasons are named by their start year: 1985
+    is "1985-86".
+
+    Columns: `season` ("1985-86"), `games` (games counted) and
+    `fouls_per_game` (home plus road fouls, averaged over the games). Every
+    season from first_season to last_season has a row, oldest first; a season
+    with no regular-season games on file (2012-13) keeps its row with empty
+    values, so the trend line shows it as a gap.
+    """
+    raise NotImplementedError("Issue #16")
+
+
+def change_since_1985(engine: sqlalchemy.Engine) -> pd.DataFrame:
+    """How much each of the four areas has changed since 1985-86 (question 11).
+
+    (2022-23 value − 1985-86 value) ÷ 1985-86 value, built from the season rows
+    of three_point_share, home_win_share, back_to_backs_per_team and
+    fouls_per_game (spec.md, Metric definitions).
+
+    Columns: `area` ("Three-point share", "Home win share", "Fouls per game",
+    "Back-to-backs per team"), `first_value` (1985-86), `last_value` (2022-23)
+    and `change` (0.931 for +931%). One row per area, in that order.
+    """
+    raise NotImplementedError("Issue #16")
