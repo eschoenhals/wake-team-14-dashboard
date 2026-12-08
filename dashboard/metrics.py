@@ -134,3 +134,33 @@ FROM seasons
 LEFT JOIN shares USING (year)
 ORDER BY seasons.year
 """
+
+
+def home_win_share(
+    engine: sqlalchemy.Engine, first_season: int = 1985, last_season: int = 2022
+) -> pd.DataFrame:
+    """Share of games the home team won, one row per season (question 4).
+
+    Games won by the home team ÷ all games, over regular-season games only
+    (spec.md, Metric definitions). Seasons are named by their start year: 1985
+    is "1985-86".
+
+    Columns: `season` ("1985-86"), `games` (games counted), `home_wins` (games
+    the home team won) and `home_win_share` (home_wins / games, 0.654 for
+    65.4%). Every season from first_season to last_season has a row, oldest
+    first; a season with no regular-season games on file (2012-13) keeps its
+    row with empty values, so the trend line shows it as a gap.
+    """
+    raise NotImplementedError("Issue #11")
+
+
+def home_margin(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
+    """How many points playing at home is worth (question 5).
+
+    The average of home points minus road points, over regular-season games
+    only (spec.md, Metric definitions). One row for the season; `season_start`
+    is the year the season starts, 2022 for 2022-23.
+
+    Columns: `games` (games counted) and `home_margin` (average points, 2.5).
+    """
+    raise NotImplementedError("Issue #11")
