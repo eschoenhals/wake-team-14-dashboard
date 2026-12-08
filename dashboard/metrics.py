@@ -134,3 +134,32 @@ FROM seasons
 LEFT JOIN shares USING (year)
 ORDER BY seasons.year
 """
+
+
+def rest_table(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
+    """The rest table behind questions 6 to 8: one row per team per game.
+
+    Regular season only; `season_start` is the year the season starts (2022 for
+    2022-23). Each game gives two rows, one for the home team and one for the
+    road team. A team's first game of the season is left out, because there is
+    no earlier game to measure rest from.
+
+    Columns: `game_id`, `game_date`, `team_id`, `venue` ("road" or "home"),
+    `margin` (the team's points minus its opponent's), and `back_to_back`
+    (True when the team's previous game was the day before).
+    """
+    raise NotImplementedError("Issue #12")
+
+
+def back_to_back_cost(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
+    """Question 6: how many points a team loses on the second night of a back-to-back.
+
+    Cost = average margin when rested minus average margin on the second night
+    of a back-to-back, road games compared with road games and home games with
+    home games (spec.md, Metric definitions). Regular season only.
+
+    Two rows, road first then home. Columns: `venue` ("road" or "home"),
+    `cost` (points, e.g. 3.2), `back_to_back_games` (team games counted on the
+    second night, e.g. 238).
+    """
+    raise NotImplementedError("Issue #12")
