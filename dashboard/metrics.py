@@ -204,6 +204,25 @@ ORDER BY venue DESC
 """
 
 
+def back_to_backs_per_team(
+    engine: sqlalchemy.Engine, first_season: int = 1985, last_season: int = 2022
+) -> pd.DataFrame:
+    """How many back-to-backs a team plays per season, one row per season (question 8).
+
+    Team games played the day after that team's previous game ÷ all team games
+    × 82, over regular-season games only (spec.md, Metric definitions). Seasons
+    are named by their start year: 1985 is "1985-86".
+
+    Columns: `season` ("1985-86"), `team_games` (team games counted),
+    `back_to_backs` (those played the day after the team's previous game) and
+    `back_to_backs_per_team` (back_to_backs / team_games * 82, 22.2 for
+    1985-86). Every season from first_season to last_season has a row, oldest
+    first; a season with no regular-season games on file (2012-13) keeps its
+    row with empty values, so the trend line shows it as a gap.
+    """
+    raise NotImplementedError("Issue #14")
+
+
 def home_win_share(
     engine: sqlalchemy.Engine, first_season: int = 1985, last_season: int = 2022
 ) -> pd.DataFrame:
