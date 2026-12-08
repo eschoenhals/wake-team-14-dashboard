@@ -403,3 +403,47 @@ FROM across_referees
 JOIN game_noise USING (measure)
 ORDER BY position
 """
+
+
+def back_to_back_drops(engine: sqlalchemy.Engine, season_start: int = 2022) -> pd.DataFrame:
+    """Question 7: how shooting and scoring drop on the second night of a back-to-back.
+
+    Shooting drop = shots made ÷ shots attempted when rested, minus the same on
+    the second night of a back-to-back, in percentage points. Scoring drop =
+    average points scored when rested minus average points scored on the
+    second night. Road games are compared with road games and home games with
+    home games; each team's first game of the season is left out (spec.md,
+    Metric definitions). Regular season only.
+
+    Two rows, road first then home. Columns: `venue` ("road" or "home"),
+    `shooting_drop` (percentage points, e.g. 0.9), `scoring_drop` (points,
+    e.g. 0.7), `back_to_back_games` (team games counted on the second night).
+    """
+    return read_sql(engine, BACK_TO_BACK_DROPS_SQL, {"season": str(season_start)})
+
+
+# Starts from the rest table (#12), so "back-to-back" and "rested" mean exactly
+# what they mean for the cost, then looks up each team's shots and points in
+# that game. Made and attempted shots are added up before dividing.
+BACK_TO_BACK_DROPS_SQL = f"""
+WITH rest AS ({REST_TABLE_SQL}),
+team_shooting AS (
+    SELECT rest.venue, rest.back_to_back,
+           CASE rest.venue WHEN 'home' THEN game.fgm_home ELSE game.fgm_away END AS fgm,
+           CASE rest.venue WHEN 'home' THEN game.fga_home ELSE game.fga_away END AS fga,
+           CASE rest.venue WHEN 'home' THEN game.pts_home ELSE game.pts_away END AS pts
+    FROM rest
+    JOIN game USING (game_id)
+)
+SELECT venue,
+       100 * (CAST(SUM(fgm) FILTER (WHERE NOT back_to_back) AS float)
+                / SUM(fga) FILTER (WHERE NOT back_to_back)
+              - CAST(SUM(fgm) FILTER (WHERE back_to_back) AS float)
+                / SUM(fga) FILTER (WHERE back_to_back)) AS shooting_drop,
+       AVG(pts) FILTER (WHERE NOT back_to_back)
+         - AVG(pts) FILTER (WHERE back_to_back) AS scoring_drop,
+       COUNT(*) FILTER (WHERE back_to_back) AS back_to_back_games
+FROM team_shooting
+GROUP BY venue
+ORDER BY venue DESC
+"""
