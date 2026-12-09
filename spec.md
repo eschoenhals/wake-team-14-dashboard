@@ -169,6 +169,7 @@ and shows 2012-13 as a gap.
 - **AC-21** (question 12): Given 2013-14 to 2022-23, when the reader opens Playoffs, then the takeaway says playoff teams take more threes, foul more, score less and gain more from home court, and the caption covers all seven measures.
 - **AC-22** (question 7): Given 2022-23, when the reader opens Rest and schedule, then the shooting and scoring headline covers both road and home teams.
 - **AC-23** (question 4): Given any season range, when the reader opens Home court, then the trend's axis starts at 50%.
+- **AC-24** (question 11): Given any visit, when the reader opens Explore, then its banner names the Cover, not an Overview.
 
 ## Out of scope
 
