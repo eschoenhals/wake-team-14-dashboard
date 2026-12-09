@@ -79,9 +79,7 @@ def test_ac15_cover_changes_and_highlight(new_visit):
         "Fouls per game": -21,
         "Back-to-backs per team": -40,
     }
-    assert list(result) == [  # ranked, largest change first
-        "Three-point share", "Home win share", "Fouls per game", "Back-to-backs per team",
-    ]
+    # The order of the bars is checked by AC-26 in test_review_fixes.py.
     colors = {area: color for area, (_, color) in result.items()}
     assert colors["Three-point share"] == charts.ACCENT  # only the three-pointer is highlighted
     assert {c for area, c in colors.items() if area != "Three-point share"} == {charts.NEUTRAL}

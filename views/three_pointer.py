@@ -71,6 +71,7 @@ charts.season_range_trend(
     moved=lambda rose, then, now, _: (
         f"Three-point share {'rose' if rose else 'fell'} from {then} to {now}"
     ),
+    slipped=lambda season, before: f" and slipped in {season} from {before} the season before",
 )
 
 # Questions 2 and 3: how often the team ahead on threes won the game.
@@ -104,4 +105,5 @@ st.caption(
     "A column stands on every spot of the floor, as tall as the shots taken there. As the "
     "seasons play, the mid-range hills sink and a ridge rises along the three-point arc."
 )
-st.iframe(animations.page("shot_mountain.html", {"shots": shots}), height=860)
+# The frame takes the page's own height, so nothing is cut off.
+st.iframe(animations.page("shot_mountain.html", {"shots": shots}), height="content")

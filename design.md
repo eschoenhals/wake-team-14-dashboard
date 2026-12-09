@@ -80,7 +80,8 @@ chart highlights the three-pointer.
 |  ----   |   38.7%              51.9%              70.7%                  |
 |  2022-23|   vs 3.8% 1985-86    vs 50%             vs 50%                 |
 |         |                                                                |
-|         | Headline: Three-point share rose from 3.8% to 38.7%            |
+|         | Headline: Three-point share rose from 3.8% to 38.7% and        |
+|         |   slipped in 2022-23 from 39.9% the season before              |
 |         | Caption: threes attempted / all shots, both teams, by season   |
 |         | Q1   line, one point per season, markers on unusual seasons,   |
 |         |      gap at 2012-13                                            |
@@ -96,6 +97,8 @@ chart highlights the three-pointer.
 ```
 
 The slider changes the line and the title and caption above it; the takeaway, tiles and bars stay on 2022-23.
+The "slipped" words show only when a rising range ends on a season below the one before.
+The shot mountain's frame (Make it yours) takes the page's own height, so nothing is cut off.
 
 ### Home court (filter: season range)
 
@@ -110,7 +113,8 @@ The slider changes the line and the title and caption above it; the takeaway, ti
 |         |                                                                |
 |         | Headline: The home edge has shrunk from 65.4% to 58.0%         |
 |         | Caption: games won by the home team / all games, by season     |
-|         | Q4   line, markers on unusual seasons, gap at 2012-13          |
+|         | Q4   line, axis from 50%, markers on unusual seasons, gap at   |
+|         |      2012-13                                                   |
 |         |                                                                |
 |         | Headline: Playing at home was worth 2.5 points in 2022-23      |
 |         | Caption: average home points minus road points, 1,230 games    |
@@ -137,7 +141,9 @@ The slider changes the line and the title and caption above it; the takeaway, ti
 |         |   163 home back-to-back games)                                 |
 |         | Q6   bars: Road ##### 3.2   Home ## 1.1                        |
 |         |                                                                |
-|         | Headline: Road teams shoot 0.9 pct points worse, score 0.7 less|
+|         | Headline: On the second night, road teams shoot 0.9 percentage |
+|         |   points worse and score 0.7 fewer points; home teams, 0.3 and |
+|         |   0.9                                                          |
 |         | Caption: 2022-23; compared like for like (road with road)      |
 |         | Q7   two small bar charts side by side:                        |
 |         |   Shooting drop (pct points): Road 0.9, Home 0.3               |
@@ -155,11 +161,12 @@ The slider changes the line and the title and caption above it; the takeaway, ti
 
 ```
 +---------+----------------------------------------------------------------+
-| SIDEBAR | Takeaway: Referees differ more than luck alone in fouls called |
-| (no     |   and home win share, and barely more in total points.         |
-| filters)|                                                                |
+| SIDEBAR | Takeaway: Referees differ clearly more than luck alone in      |
+| (no     |   fouls called, but barely more in total points or home win    |
+| filters)|   share.                                                       |
+|         |                                                                |
 |         |  [Fouls gap]        [Points gap]       [Home win share gap]    |
-|         |   0.90 per game      1.48 per game      3.8 pct points         |
+|         |   0.90 per game      1.48 per game      3.8 percentage points  |
 |         |   vs 0.47 luck       vs 1.39 luck       vs 3.5 luck            |
 |         |                                                                |
 |         | Headline: Referees differ by 0.90 fouls a game; luck alone     |
@@ -181,19 +188,20 @@ No referee's name or ID appears anywhere on this screen.
 
 ```
 +---------+----------------------------------------------------------------+
-| SIDEBAR | Takeaway: Playoff games are called tighter and favor the home  |
-| (no     |   team more than regular-season games.                         |
-| filters)|                                                                |
+| SIDEBAR | Takeaway: Playoff teams take more threes, foul more, score     |
+| (no     |   less and gain more from home court than in the regular       |
+| filters)|   season.                                                      |
+|         |                                                                |
 |         |  [Home margin] [Three-pt share] [Fouls/game] [Home win share]  |
-|         |   3.8 pts       36.1%            42.4         59.1%            |
+|         |   3.8 points    36.1%            42.4         59.1%            |
 |         |   vs 2.3        vs 33.9%         vs 40.3      vs 57.3%         |
 |         |   (each against the regular season)                            |
 |         |                                                                |
 |         | Headline: Home margin is 3.8 points in the playoffs, 2.3 in    |
 |         |   the regular season                                           |
-|         | Caption: 2013-14 to 2022-23; 11,979 regular-season and 838     |
-|         |   playoff games; 168 playoff games are from the two COVID      |
-|         |   seasons                                                      |
+|         | Caption: names the seven measures below; 2013-14 to 2022-23;   |
+|         |   11,979 regular-season and 838 playoff games; 168 playoff     |
+|         |   games are from the two COVID seasons                         |
 |         | Q12  animation, regular season then playoffs, seven bars:      |
 |         |   Three-point share, more-threes win share, better-shooting    |
 |         |   win share, home win share, home margin, fouls per game,      |
@@ -218,6 +226,10 @@ reader see change. What we did:
   the four headline numbers running from 1985-86 to today, and the
   commissioner's brief word for word. It replaced the Overview screen, whose
   takeaway and bars it now carries.
+  Each of the four cards states a one-line answer ("Shooting threes well wins
+  more than taking more (2022-23)", "The home edge has shrunk", "A back-to-back
+  costs road teams 3.2 points (2022-23)", "Foul calls vary by referee but winners barely do"),
+  and the change bars are ordered by size of change, up or down.
 - **Playoffs, in motion.** The table gave way to an animation of the same seven
   measures sliding between the regular season and the playoffs, under the same
   headline and caption.
@@ -251,6 +263,8 @@ change, with this file updated in the same commit.
   of three or four headline numbers (`charts.kpi_row`), each shown against a
   comparison: last year, a target, or the average. Home court is the exception,
   with two: its drawing has no third figure.
+- A long headline number ("3.8 percentage points") wraps between words, never
+  cut off; headline numbers shrink a little on narrower screens (`charts.kpi_row`).
 - Then one section per framed question, in the order the stakeholder's
   decision needs them.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults

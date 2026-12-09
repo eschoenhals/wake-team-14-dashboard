@@ -76,9 +76,19 @@ def kpi_row(tiles: list[dict]) -> None:
     as the value) and "versus" (what it is compared with, such as "vs last
     year"). Instead of "delta", a tile may carry "comparison": a plain note
     written under the value with no arrow or color ("vs 0.47 luck alone"), for
-    a figure set beside another rather than changed from it.
+    a figure set beside another rather than changed from it. An optional "unit"
+    is written after the value ("points").
     """
+    # A long value ("3.8 percentage points") shrinks a little and wraps between words
+    # rather than being cut off.
+    st.html(
+        "<style>[data-testid='stMetricValue'], [data-testid='stMetricValue'] * "
+        "{ white-space: normal !important; overflow-wrap: normal !important; word-break: keep-all !important; font-size: clamp(1.4rem, 2.2vw, 2.25rem) !important; }</style>"
+    )
     for column, tile in zip(st.columns(len(tiles)), tiles):
+        value = fmt(tile["value"], tile["kind"])
+        if tile.get("unit"):
+            value += f" {tile['unit']}"
         delta = None
         if tile.get("delta") is not None:
             sign = "+" if float(tile["delta"]) >= 0 else "-"
@@ -88,11 +98,11 @@ def kpi_row(tiles: list[dict]) -> None:
                 delta += f" {tile['versus']}"
         if delta is None and tile.get("comparison"):
             column.metric(
-                tile["label"], fmt(tile["value"], tile["kind"]), tile["comparison"],
+                tile["label"], value, tile["comparison"],
                 delta_color="off", delta_arrow="off",
             )
             continue
-        column.metric(tile["label"], fmt(tile["value"], tile["kind"]), delta)
+        column.metric(tile["label"], value, delta)
 
 
 def ranked_bar(
@@ -102,12 +112,14 @@ def ranked_bar(
     kind: str = "money",
     highlight: str | None = None,
     top: int = 10,
+    by_size: bool = False,
 ) -> go.Figure:
     """Items ranked by size: horizontal bars, largest at the top.
 
     The highlighted item (the largest, unless named) gets the accent color;
     the rest stay neutral. Each bar carries its value, so the chart needs no
-    axis numbers or gridlines.
+    axis numbers or gridlines. by_size ranks changes by how big they are,
+    whichever way they moved.
     """
     data = df.nlargest(top, value)
     focus = highlight if highlight is not None else data.iloc[0][label]
@@ -122,6 +134,10 @@ def ranked_bar(
         hovertemplate=f"%{{y}}: %{{x:{d3}}}<extra></extra>",
     )
     fig.update_yaxes(categoryorder="total ascending", title=None)
+    if by_size:
+        # Plotly draws the first category at the bottom, so list smallest first.
+        smallest_first = data.sort_values(value, key=abs)[label].tolist()
+        fig.update_yaxes(categoryorder="array", categoryarray=smallest_first)
     fig.update_xaxes(visible=False, rangemode="tozero")
     return _house(fig, height=max(240, 34 * len(data) + 60))
 
@@ -190,13 +206,16 @@ def nothing_to_show(what: str = "these filters") -> None:
 
 
 def season_range_trend(
-    seasons: list[str], load, value: str, *, kind: str, note: str, was, moved
+    seasons: list[str], load, value: str, *, kind: str, note: str, was, moved,
+    slipped=None, floor: float | None = None,
 ) -> None:
     """A sidebar season range slider and the trend it controls: headline, note and line.
 
     load(first_year, last_year) returns one row per season; note has {seasons}
     where the chosen range goes. was(figure) and moved(rose, then, now, last_season)
     word the headline for a figure that held and one that changed.
+    slipped(season, before), if given, is added to a rise whose last season
+    fell from the season before. floor, if given, is where the line's axis starts.
     """
     start, end = st.sidebar.select_slider(
         "Season range", options=seasons, value=(seasons[0], seasons[-1])
@@ -215,6 +234,12 @@ def season_range_trend(
         title = f"{was(now)} in both {first['season']} and {last['season']}"
     else:
         title = moved(last[value] > first[value], then, now, last["season"])
+        previous = on_file.iloc[-2]
+        before = fmt(previous[value], kind)
+        # "The season before" must be the very season before, not one across a gap.
+        adjacent = on_file.index[-1] - on_file.index[-2] == 1
+        if slipped and adjacent and last[value] > first[value] and last[value] < previous[value] and before != now:
+            title += slipped(last["season"], before)
 
     note = note.format(seasons=f"{start} to {end}")
     # Say so when the title's figures cover fewer seasons than were chosen.
@@ -222,6 +247,9 @@ def season_range_trend(
         note += f"; {season} has no games on file"
     headline(title, note)
     fig = trend_line(chosen, "season", value, kind=kind)
+    if floor is not None:
+        # Headroom above the highest season for its label.
+        fig.update_yaxes(range=[floor, float(on_file[value].max()) + 0.03])
     show(mark_unusual_seasons(fig, chosen, "season", value))
 
 

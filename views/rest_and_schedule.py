@@ -50,6 +50,7 @@ road_games = int(cost_by_venue.loc["Road", "back_to_back_games"])
 home_games = int(cost_by_venue.loc["Home", "back_to_back_games"])
 road_shooting = drops_by_venue.loc["Road", "shooting_drop"]
 road_scoring = drops_by_venue.loc["Road", "scoring_drop"]
+home_scoring = charts.fmt(drops_by_venue.loc["Home", "scoring_drop"], "decimal")
 
 played = trend.dropna(subset=["back_to_backs_per_team"])
 first, latest = played.iloc[0], played.iloc[-1]
@@ -99,7 +100,8 @@ venue_bars(cost, "cost")
 slips = (drops[["shooting_drop", "scoring_drop"]] > 0).all().all()
 charts.headline(
     f"On the second night, road teams shoot {charts.fmt(road_shooting, 'decimal')} "
-    f"percentage points worse and score {charts.fmt(road_scoring, 'decimal')} fewer points" if slips
+    f"percentage points worse and score {charts.fmt(road_scoring, 'decimal')} fewer points; "
+    f"home teams, {home_shooting} and {home_scoring}" if slips
     else "Shooting and scoring do not both slip on the second night",
     f"{latest['season']} regular season; rested minus back-to-back, compared like for like "
     "(road with road); each team's first game of the season left out",

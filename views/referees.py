@@ -42,16 +42,15 @@ def small_bar(row, kind: str) -> None:
 
 
 charts.headline(
-    "Referees differ more than luck alone in fouls called and home win share, "
-    "and barely more in total points."
+    "Referees differ clearly more than luck alone in fouls called, "
+    "but barely more in total points or home win share."
 )
 
 charts.kpi_row([
-    {"label": "Fouls gap", "value": fouls["gap"], "kind": "decimal2", "comparison": versus(fouls, "decimal2")},
-    {"label": "Points gap", "value": points["gap"], "kind": "decimal2", "comparison": versus(points, "decimal2")},
-    {"label": "Home win share gap", "value": home["gap"], "kind": "decimal", "comparison": versus(home, "decimal")},
+    {"label": "Fouls gap", "value": fouls["gap"], "kind": "decimal2", "unit": "per game", "comparison": versus(fouls, "decimal2")},
+    {"label": "Points gap", "value": points["gap"], "kind": "decimal2", "unit": "per game", "comparison": versus(points, "decimal2")},
+    {"label": "Home win share gap", "value": home["gap"], "kind": "decimal", "unit": "percentage points", "comparison": versus(home, "decimal")},
 ])
-st.caption("Fouls and points: per game. Home win share: percentage points.")
 
 note = (
     "Typical gap between referees in each one's average difference from the season average; "
