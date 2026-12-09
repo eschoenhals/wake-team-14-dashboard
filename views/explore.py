@@ -12,7 +12,7 @@ from dashboard import animations
 st.title("Explore")
 st.info(
     "Beyond the brief. These two stories use a second database and sit outside "
-    "the figures in the spec; the Overview and the area screens carry the answers."
+    "the figures in the spec; the Cover and the area screens carry the answers."
 )
 
 

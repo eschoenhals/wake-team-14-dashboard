@@ -27,32 +27,35 @@ by_type = comparison.set_index("season_type")
 regular, playoffs = by_type.loc["Regular Season"], by_type.loc["Playoffs"]
 
 
-def tile(label: str, column: str, kind: str) -> dict:
+def tile(label: str, column: str, kind: str, unit: str = "") -> dict:
     """The playoff figure, with the regular season's written under it."""
     return {
         "label": label,
         "value": playoffs[column],
         "kind": kind,
+        "unit": unit,
         "comparison": f"vs {charts.fmt(regular[column], kind)}",
     }
 
 
 charts.headline(
-    "Playoff games are called tighter and favor the home team more than regular-season games."
+    "Playoff teams take more threes, foul more, score less and gain more from home court "
+    "than in the regular season."
 )
 
 charts.kpi_row([
-    tile("Home margin", "home_margin", "decimal"),
+    tile("Home margin", "home_margin", "decimal", "points"),
     tile("Three-point share", "three_point_share", "percent"),
     tile("Fouls per game", "fouls_per_game", "decimal"),
     tile("Home win share", "home_win_share", "percent"),
 ])
-st.caption("Each playoff figure against the regular season. Home margin is in points.")
+st.caption("Each playoff figure against the regular season.")
 
 charts.headline(
     f"Home margin is {charts.fmt(playoffs['home_margin'], 'decimal')} points in the playoffs, "
     f"{charts.fmt(regular['home_margin'], 'decimal')} in the regular season",
-    "Home margin: average home points minus road points. "
+    "Below: three-point share, more-threes win share, better-shooting win share, home win share, "
+    "home margin (average home points minus road points), fouls per game and total points per game. "
     f"2013-14 to 2022-23; {charts.fmt(regular['games'], 'count')} regular-season and "
     f"{charts.fmt(playoffs['games'], 'count')} playoff games; "
     f"{charts.fmt(playoffs['covid_games'], 'count')} playoff games are from the two COVID seasons; "

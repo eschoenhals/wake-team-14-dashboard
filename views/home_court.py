@@ -72,11 +72,10 @@ charts.kpi_row([
         "comparison": f"vs {first_share} in {first['season']}",
     },
     {
-        "label": "Home margin", "value": home_margin, "kind": "decimal",
+        "label": "Home margin", "value": home_margin, "kind": "decimal", "unit": "points",
         "comparison": f"vs {charts.fmt(ten_season_margin, 'decimal')}, 10-season average",
     },
 ])
-st.caption("Home margin is in points.")
 
 # Question 4: the share season by season. The slider changes this part only.
 charts.season_range_trend(
@@ -84,6 +83,7 @@ charts.season_range_trend(
     note="Games won by the home team / all games, by season; {seasons}, regular season",
     was=lambda figure: f"The home win share was {figure}",
     moved=home_edge_moved,
+    floor=0.5,  # a coin flip: the line's height above it is the home edge
 )
 
 charts.headline(

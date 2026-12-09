@@ -4,6 +4,7 @@
   .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
   .tile { background: #F4F6F8; border-radius: 8px; padding: 14px 16px 12px; min-height: 196px; }
   .tile .name { font-weight: 600; }
+  .tile .answer { font-size: 14.5px; line-height: 1.35; min-height: 40px; margin-top: 4px; }
   .tile .big { font-size: 40px; margin: 6px 0 2px; }
   .tile .sub { color: #6B7480; font-size: 13.5px; min-height: 38px; }
   .tile svg { margin-top: 8px; }
@@ -25,17 +26,22 @@ const REF_START = frames.findIndex(f => f.season === 2018);   // referee records
 $('title').textContent = 'Same league, ' + (n - 1) + ' seasons apart.';
 
 const TILES = [
-  { name: 'Three-pointer', key: 'three_share', unit: '%', what: 'of shots are threes' },
-  { name: 'Home court', key: 'home_win', unit: '%', what: 'of games won by the home team' },
-  { name: 'Rest', key: 'back_to_backs', unit: '', what: 'back-to-backs per team' },
-  { name: 'Referees', ref: true, what: 'fouls a game between referees' },
+  { name: 'Three-pointer', key: 'three_share', unit: '%', what: 'of shots are threes',
+    answer: 'Shooting threes well wins more than taking more' },
+  { name: 'Home court', key: 'home_win', unit: '%', what: 'of games won by the home team',
+    answer: 'The home edge has shrunk' },
+  { name: 'Rest', key: 'back_to_backs', unit: '', what: 'back-to-backs per team',
+    answer: 'A back-to-back costs road teams ' + DATA.road_cost.toFixed(1) + ' points' },
+  { name: 'Referees', ref: true, what: 'fouls a game between referees',
+    answer: 'Foul calls vary by referee but winners barely do' },
 ];
 const SW = 220, SH = 46;
 TILES.forEach(t => {
   const el = document.createElement('div');
   el.className = 'tile';
-  el.innerHTML = '<div class="name"></div><div class="big"></div><div class="sub"></div>';
+  el.innerHTML = '<div class="name"></div><div class="answer"></div><div class="big"></div><div class="sub"></div>';
   el.querySelector('.name').textContent = t.name;
+  el.querySelector('.answer').textContent = t.answer;
   t.big = el.querySelector('.big'); t.sub = el.querySelector('.sub');
   if (!t.ref) {
     const s = svg('svg', { viewBox: '0 0 ' + SW + ' ' + SH, 'aria-hidden': 'true' }, el);

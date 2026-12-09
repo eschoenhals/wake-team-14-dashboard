@@ -4,7 +4,7 @@
   .seg button:first-child { border-radius: 6px 0 0 6px; }
   .seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
   .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-  .rows { display: grid; grid-template-columns: minmax(190px, 290px) 1fr 84px 112px; gap: 10px 14px;
+  .rows { display: grid; grid-template-columns: minmax(190px, 290px) 1fr 84px 190px; gap: 10px 14px;
           align-items: center; margin-top: 16px; }
   .track { position: relative; height: 24px; background: #F4F6F8; border-radius: 2px; }
   .bar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
@@ -29,10 +29,10 @@
 <script>
 const REG = DATA.playoffs.regular, PO = DATA.playoffs.playoffs;
 const ROWS = [
-  ['three_share', 'Three-point share', '%', 'pct pts'],
-  ['more_threes', 'Win share, team taking more threes', '%', 'pct pts'],
-  ['better_shooting', 'Win share, team shooting threes better', '%', 'pct pts'],
-  ['home_win', 'Home win share', '%', 'pct pts'],
+  ['three_share', 'Three-point share', '%', 'percentage points'],
+  ['more_threes', 'Win share, team taking more threes', '%', 'percentage points'],
+  ['better_shooting', 'Win share, team shooting threes better', '%', 'percentage points'],
+  ['home_win', 'Home win share', '%', 'percentage points'],
   ['home_margin', 'Home margin', ' pts', 'pts'],
   ['fouls', 'Fouls per game', '', ''],
   ['total_points', 'Total points per game', '', ''],

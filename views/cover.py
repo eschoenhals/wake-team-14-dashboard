@@ -14,6 +14,7 @@ from dashboard import animations, charts, db, metrics
 
 BRIEF = Path(__file__).resolve().parent.parent / "briefs" / "stakeholder-email.md"
 FIRST_SEASON, LAST_SEASON = "1985-86", "2022-23"
+LATEST_YEAR = int(LAST_SEASON[:4])  # the queries name a season by the year it starts
 
 
 # Cached for ten minutes: every viewer shares one answer.
@@ -25,7 +26,12 @@ def load_about():
 @st.cache_data(ttl=600)
 def load_opening():
     engine = db.get_engine()
-    return {"trends": animations.trends(engine), "referees": animations.referees(engine)}
+    cost = metrics.back_to_back_cost(engine, LATEST_YEAR).set_index("venue")
+    return {
+        "trends": animations.trends(engine),
+        "referees": animations.referees(engine),
+        "road_cost": float(cost.loc["road", "cost"]),
+    }
 
 
 @st.cache_data(ttl=600)
@@ -58,7 +64,7 @@ else:
     takeaway = f"{lead} has changed most since {FIRST_SEASON}: {lead_change}."
 charts.headline(takeaway)
 
-st.iframe(animations.page("tiles.html", load_opening()), height=500)
+st.iframe(animations.page("tiles.html", load_opening()), height="content")
 
 charts.headline(
     f"{lead} changed most ({lead_change}); the other three areas changed "
@@ -66,7 +72,7 @@ charts.headline(
     f"change from {FIRST_SEASON} to {LAST_SEASON}, regular season",
 )
 bars = pd.DataFrame({"area": areas.index, "change": areas["change"].to_numpy()})
-charts.show(charts.ranked_bar(bars, "area", "change", kind="change", highlight=lead))
+charts.show(charts.ranked_bar(bars, "area", "change", kind="change", highlight=lead, by_size=True))
 
 st.subheader("The brief")
 # Our own file, shown exactly as written; the header lines carry line breaks.
