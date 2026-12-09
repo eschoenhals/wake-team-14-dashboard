@@ -172,6 +172,7 @@ and shows 2012-13 as a gap.
 - **AC-24** (question 11): Given any visit, when the reader opens Explore, then its banner names the Cover, not an Overview.
 - **AC-25** (question 1): Given a desktop screen, when the reader opens Three-pointer, then the whole shot mountain shows without scrolling inside its frame.
 - **AC-26** (question 11): Given the Cover, when the reader looks at the change chart, then the bars are ordered by size of change: +931%, -40%, -21%, -11%.
+- **AC-27** (questions 5, 9, 10, 12): Given Home court, Referees or Playoffs, when the reader reads a headline number, then its unit shows with it and "percentage points" is spelled out.
 
 ## Out of scope
 
