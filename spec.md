@@ -166,6 +166,7 @@ and shows 2012-13 as a gap.
 - **AC-18** (questions 9, 10): Given 2018-19 to 2022-23, when the reader opens Referees, then the takeaway says referees differ clearly beyond luck in fouls called, but barely in total points or home win share.
 - **AC-19** (question 1): Given the full season range, when the reader opens Three-pointer, then the trend headline says the share rose from 3.8% to 38.7% and slipped in 2022-23 from 39.9% the season before.
 - **AC-20** (question 11): Given a new visit, when the reader opens the Cover, then each of the four area cards states a one-line answer: shooting threes well wins more than taking more; the home edge has shrunk; a back-to-back costs road teams 3.2 points; foul calls vary by referee but winners barely do.
+- **AC-21** (question 12): Given 2013-14 to 2022-23, when the reader opens Playoffs, then the takeaway says playoff teams take more threes, foul more, score less and gain more from home court, and the caption covers all seven measures.
 
 ## Out of scope
 
