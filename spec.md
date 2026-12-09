@@ -163,6 +163,16 @@ and shows 2012-13 as a gap.
 - **AC-15** (question 11): Given the 1985-86 and 2022-23 seasons, when the reader opens Overview, then the changes show +931% for three-point share, -40% for back-to-backs per team, -21% for fouls per game and -11% for home win share, and only the three-pointer is highlighted.
 - **AC-16** (question 12): Given the 2013-14 to 2022-23 seasons, when the reader opens Playoffs, then it shows, for the regular season and the playoffs in that order: three-point share 33.9% and 36.1%, more-threes win share 50.8% and 51.9%, better-shooting win share 70.7% and 72.7%, home win share 57.3% and 59.1%, home margin 2.3 and 3.8 points, fouls per game 40.3 and 42.4, and total points per game 215.0 and 210.7.
 - **AC-17** (question 12): Given the 2013-14 to 2022-23 seasons, when the reader opens Playoffs, then it shows the number of games behind each side (11,979 and 838) and says that 168 of the playoff games are from the two COVID seasons.
+- **AC-18** (questions 9, 10): Given 2018-19 to 2022-23, when the reader opens Referees, then the takeaway says referees differ clearly beyond luck in fouls called, but barely in total points or home win share.
+- **AC-19** (question 1): Given the full season range, when the reader opens Three-pointer, then the trend headline says the share rose from 3.8% to 38.7% and slipped in 2022-23 from 39.9% the season before.
+- **AC-20** (question 11): Given a new visit, when the reader opens the Cover, then each of the four area cards states a one-line answer: shooting threes well wins more than taking more; the home edge has shrunk; a back-to-back costs road teams 3.2 points; foul calls vary by referee but winners barely do.
+- **AC-21** (question 12): Given 2013-14 to 2022-23, when the reader opens Playoffs, then the takeaway says playoff teams take more threes, foul more, score less and gain more from home court, and the caption covers all seven measures.
+- **AC-22** (question 7): Given 2022-23, when the reader opens Rest and schedule, then the shooting and scoring headline covers both road and home teams.
+- **AC-23** (question 4): Given any season range, when the reader opens Home court, then the trend's axis starts at 50%.
+- **AC-24** (question 11): Given any visit, when the reader opens Explore, then its banner names the Cover, not an Overview.
+- **AC-25** (question 1): Given a desktop screen, when the reader opens Three-pointer, then the whole shot mountain shows without scrolling inside its frame.
+- **AC-26** (question 11): Given the Cover, when the reader looks at the change chart, then the bars are ordered by size of change: +931%, -40%, -21%, -11%.
+- **AC-27** (questions 5, 9, 10, 12): Given Home court, Referees or Playoffs, when the reader reads a headline number, then its unit shows with it and "percentage points" is spelled out.
 
 ## Out of scope
 
