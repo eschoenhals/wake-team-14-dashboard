@@ -171,6 +171,7 @@ and shows 2012-13 as a gap.
 - **AC-23** (question 4): Given any season range, when the reader opens Home court, then the trend's axis starts at 50%.
 - **AC-24** (question 11): Given any visit, when the reader opens Explore, then its banner names the Cover, not an Overview.
 - **AC-25** (question 1): Given a desktop screen, when the reader opens Three-pointer, then the whole shot mountain shows without scrolling inside its frame.
+- **AC-26** (question 11): Given the Cover, when the reader looks at the change chart, then the bars are ordered by size of change: +931%, -40%, -21%, -11%.
 
 ## Out of scope
 
