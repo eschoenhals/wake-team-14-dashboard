@@ -170,6 +170,7 @@ and shows 2012-13 as a gap.
 - **AC-22** (question 7): Given 2022-23, when the reader opens Rest and schedule, then the shooting and scoring headline covers both road and home teams.
 - **AC-23** (question 4): Given any season range, when the reader opens Home court, then the trend's axis starts at 50%.
 - **AC-24** (question 11): Given any visit, when the reader opens Explore, then its banner names the Cover, not an Overview.
+- **AC-25** (question 1): Given a desktop screen, when the reader opens Three-pointer, then the whole shot mountain shows without scrolling inside its frame.
 
 ## Out of scope
 
