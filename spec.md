@@ -164,6 +164,7 @@ and shows 2012-13 as a gap.
 - **AC-16** (question 12): Given the 2013-14 to 2022-23 seasons, when the reader opens Playoffs, then it shows, for the regular season and the playoffs in that order: three-point share 33.9% and 36.1%, more-threes win share 50.8% and 51.9%, better-shooting win share 70.7% and 72.7%, home win share 57.3% and 59.1%, home margin 2.3 and 3.8 points, fouls per game 40.3 and 42.4, and total points per game 215.0 and 210.7.
 - **AC-17** (question 12): Given the 2013-14 to 2022-23 seasons, when the reader opens Playoffs, then it shows the number of games behind each side (11,979 and 838) and says that 168 of the playoff games are from the two COVID seasons.
 - **AC-18** (questions 9, 10): Given 2018-19 to 2022-23, when the reader opens Referees, then the takeaway says referees differ clearly beyond luck in fouls called, but barely in total points or home win share.
+- **AC-19** (question 1): Given the full season range, when the reader opens Three-pointer, then the trend headline says the share rose from 3.8% to 38.7% and slipped in 2022-23 from 39.9% the season before.
 
 ## Out of scope
 
