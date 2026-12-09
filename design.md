@@ -227,8 +227,8 @@ reader see change. What we did:
   commissioner's brief word for word. It replaced the Overview screen, whose
   takeaway and bars it now carries.
   Each of the four cards states a one-line answer ("Shooting threes well wins
-  more than taking more", "The home edge has shrunk", "A back-to-back costs
-  road teams 3.2 points", "Foul calls vary by referee but winners barely do"),
+  more than taking more (2022-23)", "The home edge has shrunk", "A back-to-back
+  costs road teams 3.2 points (2022-23)", "Foul calls vary by referee but winners barely do"),
   and the change bars are ordered by size of change, up or down.
 - **Playoffs, in motion.** The table gave way to an animation of the same seven
   measures sliding between the regular season and the playoffs, under the same
@@ -263,6 +263,8 @@ change, with this file updated in the same commit.
   of three or four headline numbers (`charts.kpi_row`), each shown against a
   comparison: last year, a target, or the average. Home court is the exception,
   with two: its drawing has no third figure.
+- A long headline number ("3.8 percentage points") wraps between words, never
+  cut off; headline numbers shrink a little on narrower screens (`charts.kpi_row`).
 - Then one section per framed question, in the order the stakeholder's
   decision needs them.
 - Filters sit in the sidebar and apply to the whole screen. Their defaults
